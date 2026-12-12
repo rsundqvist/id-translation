@@ -156,7 +156,11 @@ The fetcher
 Prefer :meth:`.Fetcher.get_transformer` when the transformer is a property of the data itself: a bitmask column stays
 a bitmask no matter who reads it. This route and a ``[fetching.transform]`` section follow source conflict resolution,
 since a :class:`.MultiFetcher` asks the child that actually serves the `source`. An outranked child's transformer
-therefore never touches the winner's data. Overrides need no `source` name, and travel with the fetcher into any composition.
+therefore never touches the winner's data.
+
+An override of ``get_transformer`` decides per `source`, so unlike a ``[fetching.transform]`` section it names no
+sources in advance. It is part of the fetcher class, so every instance has it, whether built from code or configuration,
+alone or inside a :class:`.MultiFetcher`.
 
 Configuration
 ~~~~~~~~~~~~~
@@ -221,3 +225,6 @@ Three details are load-bearing:
   ahead of this registration when it does.
 * ``RedactOverflow()`` is constructed once per `source`. Hoisting it out of the loop shares a single instance, and
   with it a single piece of state, across every `source`.
+
+As a rule of thumb: put what describes the data in the fetcher, what describes the deployment in configuration, and
+what depends on the caller in code.

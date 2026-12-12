@@ -11,8 +11,9 @@ This document describes the TOML format used by the
 
 .. note::
    Unqualified names are assumed to belong to an appropriate ``id_translation`` module. To specify a custom
-   implementation, use ``'fully.qualified.names'`` (in quotation marks). Names are resolved by
-   :func:`rics.misc.get_by_full_name`.
+   implementation, use ``'fully.qualified.names'`` (in quotation marks).
+
+Functions or classes are resolved by name using :func:`rics.misc.get_by_full_name`.
 
 Minimal configuration
 ---------------------
@@ -88,7 +89,7 @@ Section: Unknown IDs
    * - fmt
      - :class:`~id_translation.offline.Format`
      - Specify a format for untranslated IDs.
-     - Can be a plain string ``fmt='Unknown'``, or ``fmt='{id}'`` to leave as-is.
+     - Can be a plain string ``fmt='Unknown'``, or ``fmt='{id}'`` to show the ID alone.
 
 * Alternative :attr:`placeholder <id_translation.offline.Format.placeholders>`-values for unknown IDs can be declared
   in a ``[unknown_ids.overrides]``-subsection. See: :ref:`Subsection: Overrides` for details (context =
@@ -169,7 +170,8 @@ Multiple fetchers
 ~~~~~~~~~~~~~~~~~
 Complex applications may require multiple fetchers. These may be specified in auxiliary config files, one fetcher per
 file. These files may only contain a ``fetching`` section, including its
-:ref:`[fetching.transform] <translator-config-transform>` subsections. If multiple fetchers are defined, a
+:ref:`[fetching.transform] <translator-config-transform>` subsections. A file's ``[fetching.mapping]`` and
+``[fetching.cache]`` apply only to the fetcher declared in that file. If multiple fetchers are defined, a
 :class:`~id_translation.fetching.MultiFetcher` is created. Fetchers defined this way are **hierarchical**. The input
 order determines rank: when several fetchers claim a :attr:`source <id_translation.types.HasSources.sources>`, the
 highest-ranked one serves it if ``on_source_conflict`` is ``'warn'`` or ``'ignore'``. The default, ``'raise'``, rejects
@@ -250,8 +252,7 @@ name, and its keys are passed to the constructor as-is:
    [fetching.cache.'my.library.MyCacheAccess']
    ttl = 3600  # Cache timeout in seconds
 
-This is equivalent to ``SqlFetcher(connection_string=..., cache_access=MyCacheAccess(ttl=3600))``. With
-:ref:`Multiple fetchers`, each file's cache applies only to the fetcher declared in that file.
+This is equivalent to ``SqlFetcher(connection_string=..., cache_access=MyCacheAccess(ttl=3600))``.
 
 .. _choosing-a-cache:
 
@@ -372,6 +373,8 @@ As an example, the next snippet ensures that only names ending with an ``'_id'``
     regex = ".*_id$"
     remove = false  # The default.
 
+A name that passes the filter must still match a source by override or by name (see above).
+
 Score function
 ~~~~~~~~~~~~~~
 Some score functions (:attr:`~id_translation.mapping.types.ScoreFunction`) take additional keyword arguments, given in a
@@ -455,7 +458,7 @@ Overrides are implemented by the :class:`~rics.collections.dicts.InheritedKeysDi
    :class:`~id_translation.toml.exceptions.ConfigFileError`.
 
 The same structure supplies placeholder values for unknown IDs. This next snippet is from :doc:`another example
-<examples/notebooks/pickle-translation/PickleFetcher>`. For unknown IDs, the `name` placeholder is set to `'Name
+<examples/notebooks/sql-translation/SqlFetcher>`. For unknown IDs, the `name` placeholder is set to `'Name
 unknown'` for the `'name_basics'` source and `'Title unknown'` for the `'title_basics'` source. Both inherit the `from`
 and `to` placeholders, which are set to `'?'`.
 

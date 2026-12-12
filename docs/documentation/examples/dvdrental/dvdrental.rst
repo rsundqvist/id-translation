@@ -22,7 +22,7 @@ Query
    :language: sql
    :linenos:
 
-The query above will tell us who rented what and when, what store they rented from and from whom.
+The query above will tell us who rented what and when, and from whom.
 
 .. literalinclude:: dvdrental.py
    :start-at: # Download data to translate

@@ -13,12 +13,10 @@ and has accumulated enough of them to be worth consolidating.
 
 .. rubric:: A few terms first
 
-* **source**: a place labels are fetched from: a database table, a :class:`~id_translation.fetching.MemoryFetcher`
-  dataset, a CSV, and so on.
-* **placeholder**: a column a source provides (``id``, ``name``, ``email``, ...). ``fmt`` strings reference these,
-  e.g. ``fmt = "{name}"``.
-* **name**: overloaded. In ``translate(names=...)`` a *name* is the **field that holds IDs**
-  (e.g. ``customer_id``), *not* the label; the label is usually the ``name`` *placeholder*.
+* **source**: Where your data lives, e.g. a database table or CSV file in S3.
+* **placeholder**: An element in the translation format (e.g. ``"{id}:{name}"``), provided by a `source`.
+* **name**: In ``translate(names=...)`` a *name* is the **field that holds IDs**, e.g. ``df["customer_id"]`` in a
+  :class:`pandas.DataFrame`. May also refer to the ``name`` part of the ``"{id}:{name}"`` translation format.
 
 Is it worth it?
 ---------------
@@ -235,7 +233,7 @@ Questions that tend to come up mid-migration.
 **What do untranslated IDs look like?**
     Unknown IDs are rendered with a fallback :class:`~id_translation.offline.Format`: ``'<Failed: id=1>'`` by
     default. Configure it in the :ref:`[unknown_ids] <Section: Unknown IDs>` section, e.g. ``fmt = "Unknown"``, or
-    ``fmt = "{id}"`` to leave IDs as-is.
+    ``fmt = "{id}"`` to show the ID alone.
 
 **What about missing values?**
     Missing IDs in a ``DataFrame`` are never fetched and do not count towards ``max_fails``; see

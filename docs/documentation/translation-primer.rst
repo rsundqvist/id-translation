@@ -10,8 +10,7 @@ normal operation.
 
 .. note::
 
-   Advanced topics such as :class:`transformations <id_translation.transform.types.Transformer>` (see the
-   :ref:`transformation-primer`) and :ref:`caching <Caching>` are not covered.
+   Advanced topics such as :ref:`transformations <transformation-primer>` and :ref:`caching <Caching>` are not covered.
 
 To keep things simple, we will keep everything in a single folder (the current working directory) for this example.
 The file structure is as follows:
@@ -27,13 +26,11 @@ The file structure is as follows:
        └── humans.csv
 
 This example uses the API to construct the :class:`Translator` instance, but the recommended way of creating instances
-is a :ref:`TOML configuration <translator-config>`. The :ref:`notebooks` section shows this example both ways, with the
-API and with TOML.
+is a :ref:`TOML configuration <translator-config>`. See the :ref:`notebooks` section for examples of both.
 
-A :class:`fetching.PandasFetcher` is used in the example below, meaning that
-:attr:`~types.HasSources.sources` are resolved by searching for files in a given directory, and
-actually :meth:`fetching translations <fetching.PandasFetcher.fetch_translations>` means reading files
-in this directory.
+A :class:`fetching.PandasFetcher` is used in the example below, meaning that :attr:`~types.HasSources.sources` are
+resolved by searching for files in a given directory, and actually
+:meth:`fetching translations <fetching.PandasFetcher.fetch_translations>` means reading those files.
 
 Real applications typically use something like a :class:`~.fetching.SqlFetcher` instead. Underlying concepts remain the
 same, no matter how translation data is retrieved.
@@ -120,7 +117,7 @@ to one source each.
      score_function = HeuristicScore("equality", heuristics=["like_database_table"])
 
 * Mapping `bitten_by → animals`. This is an impossible mapping without high-level understanding of the context. Using
-  an `override` is the best solution in this case.
+  an :ref:`override <Overrides and filtering>` is the best solution in this case.
 
   .. code-block:: python
 
@@ -135,7 +132,7 @@ We're now ready to create the :class:`~mapping.Mapper` instance.
 
 .. note::
 
-   To the ``Mapper``, names are *values* and sources are *candidates*; see the :ref:`mapping-primer` glossary.
+   To the ``Mapper``, names are *values* and sources are *candidates*; see the :ref:`mapping-primer`.
 
 Translation format
 ------------------
@@ -179,7 +176,7 @@ found in the source.
 .. note::
 
    Here, wanted placeholders are the *values*, the source's actual placeholders are the *candidates*, and the source is
-   the *context*; see the :ref:`mapping-primer` glossary.
+   the *context*; see the :ref:`mapping-primer`.
 
 All placeholder names also match exactly, except for the ``'animal_id'`` placeholder in the ``'animals'`` source. The
 easiest solution is to use an override. However, as this kind of naming is common, a more generic solution makes sense.

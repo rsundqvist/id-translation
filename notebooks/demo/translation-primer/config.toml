@@ -25,5 +25,7 @@ read_path_format = "./sources/{}.csv"
 # ------------------------------------------------------------------------------
 # Placeholder mapping configuration. Binds actual names in sources (such as
 # column names in an SQL table) to wanted names, eg id = 'animal_id'.
+score_function = "equality"
+
 [[fetching.mapping.score_function_heuristics]]
 function = "__main__.smurf_column_heuristic"

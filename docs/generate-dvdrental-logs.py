@@ -24,6 +24,7 @@ OUTPUT_DIR = Path(__file__).parent
 RECORDS_FILE = OUTPUT_DIR / "documentation/dvdrental-records.json"
 INFO_FILE = OUTPUT_DIR / "documentation/dvdrental-info-messages.log"
 RST_FILE = OUTPUT_DIR / "documentation/translation-logging.rst"
+SCORES_FILE = OUTPUT_DIR / "documentation/dvdrental-scores.csv"
 
 
 class Random:
@@ -123,8 +124,27 @@ def main():
     pd.testing.assert_frame_equal(df, expected)
 
     recorder.flush()
+    logging.getLogger().removeHandler(recorder)  # Else logging.shutdown() flushes again, with fewer records.
 
     handle_rst()
+    write_scores(translator, df)
+
+
+def write_scores(translator: Translator, df: pd.DataFrame) -> None:
+    """Write the partial score table shown in the mapping primer."""
+    scores = translator.map_scores(df).to_pandas()
+    chosen = translator.map(df)
+    candidates = ["category", "customer", "film", "staff", "city"]
+    values = [*(c for c in df.columns if c in chosen), "rental_date"]
+
+    def cell(value: str, candidate: str) -> str:
+        score = scores.loc[value, candidate]
+        text = "-∞" if score == float("-inf") else f"{abs(score):.3f}"
+        return f"{text} ★" if chosen.get(value) == candidate else text
+
+    lines = ["," + ",".join(candidates)]
+    lines += [f"{value}," + ",".join(cell(value, c) for c in candidates) for value in values]
+    SCORES_FILE.write_text("\n".join(lines) + "\n")
 
 
 def handle_rst() -> None:

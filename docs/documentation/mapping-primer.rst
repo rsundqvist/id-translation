@@ -7,17 +7,19 @@ placeholders in a format to the columns of a source. Both are done by the :class
 which uses the same procedure for :ref:`Name-to-source <Name-to-source mapping>` and :ref:`Placeholder <Placeholder
 mapping>` mapping. The ``Mapper`` speaks of three things:
 
-* **values**: what is being matched. Names in name-to-source mapping, placeholders in placeholder mapping.
-* **candidates**: what values may match. Sources, or the columns of one source.
-* **context**: what the match is scoped to. ``None`` for name-to-source mapping, the source for placeholder mapping.
+* **values**: What is being matched. Names in name-to-source mapping, placeholders in placeholder mapping.
+* **candidates**: What values may match. Sources, or the columns of one source.
+* **context**: What the match is scoped to. ``None`` for name-to-source mapping, the source for placeholder mapping.
 
 .. seealso::
    If you haven't already, consider checking out the :ref:`translation-primer` before continuing.
 
-There are two principal steps involved in the mapping procedure: The :ref:`Step 1/2: Scoring procedure`
-(:meth:`~.Mapper.compute_scores`) and the subsequent :ref:`Step 2/2: Matching procedure`
-(:meth:`~.Mapper.to_directional_mapping`). The :class:`.Translator` and :class:`.AbstractFetcher` classes use
-:meth:`.Mapper.apply`, which combines these two methods.
+There are two principal steps involved in the mapping procedure:
+
+1. :ref:`Step 1/2: Scoring procedure` (:meth:`~.Mapper.compute_scores`), and the subsequent
+2. :ref:`Step 2/2: Matching procedure` (:meth:`~.Mapper.to_directional_mapping`).
+
+The :class:`.Translator` and :class:`.AbstractFetcher` classes use :meth:`.Mapper.apply`, which combines them.
 
 Step 1/2: Scoring procedure
 ---------------------------
@@ -55,16 +57,15 @@ Score computations
 ~~~~~~~~~~~~~~~~~~
 4. Compute value-candidate match scores (type: :attr:`~id_translation.mapping.types.ScoreFunction`). Higher is better.
 
-5. If there are any Heuristics (type: :class:`~id_translation.mapping.HeuristicScore`), apply them:
+5. If there are any Heuristics (type: :class:`~id_translation.mapping.HeuristicScore`), apply them in the order given:
 
     a. Short-circuiting (type: :attr:`~id_translation.mapping.types.FilterFunction`); reinterpret a ``FilterFunction``
-       such that the returned candidates (if any) win outright (score +∞, others −∞). The score function still runs
-       first.
+       such that the returned candidates (if any) win outright (score +∞, others −∞).
 
     b. Aliasing (type: :attr:`~id_translation.mapping.types.AliasFunction`); try to improve ``ScoreFunction`` accuracy
        by applying heuristics to the ``(value, candidates)``-argument pairs.
 
-    c. Finally, keep for each value-candidate pair the best score reached with none, some or all heuristics applied.
+    c. Finally, select the best score for each pair. Alias scores carry a small penalty per alias function before them.
 
 The final output is a :class:`.ScoreMatrix`, which has been :meth:`converted <.ScoreMatrix.to_pandas>` to an equivalent
 :class:`~pandas.DataFrame` below.
@@ -90,7 +91,8 @@ Given precomputed match scores (see :ref:`Step 1/2: Scoring procedure`), make as
 * :attr:`~id_translation.mapping.Cardinality.OneToMany` = *'1:N'*: Values have exclusive ownership of matched candidate(s).
 * :attr:`~id_translation.mapping.Cardinality.ManyToOne` = *'N:1'*: Ensure that as many values as possible are
   *unambiguously* mapped (i.e. to a single candidate). This is the **default** for new :class:`.Mapper` instances.
-* :attr:`~id_translation.mapping.Cardinality.ManyToMany` = *'M:N'*: All matches above the score limit are kept.
+* :attr:`~id_translation.mapping.Cardinality.ManyToMany` = *'M:N'*: All matches at or above the score limit
+  (``min_score``) are kept.
 
 In theory, ``OneToMany`` and ``ManyToOne`` are equally restrictive. During mapping however, *the goal is usually to
 find matches for values, not candidates*. With that in mind, the ordering above may be considered strictly decreasing
@@ -119,8 +121,8 @@ Note that `v1` was left without a match, even though it could've been assigned t
 matching `v0 → c1` had been chosen first.
 
 .. note::
-   The scores above are deliberately distinct. Tied scores raise :class:`.AmbiguousScoreError` for any
-   cardinality that requires a single candidate (e.g. `1:1` above).
+   The scores above are deliberately distinct. Tied scores may raise :class:`.AmbiguousScoreError` for any
+   cardinality that requires a single value or candidate (e.g. `1:1` above).
 
 .. _override-only-mapping:
 
@@ -159,9 +161,10 @@ unless ``score_function_heuristics`` are set: these wrap the score function in a
 Troubleshooting
 ---------------
 Values that scoring leaves without a match are ignored by default, but the default score function,
-:func:`.score_functions.disabled`, raises before that point. If mapping failure is not an acceptable outcome for your
-application, initialize the ``Mapper`` with ``on_unmapped='raise'`` to raise an error for unmapped values. A value
-that filters leave without candidates (only −∞ scores) is not reported.
+:func:`.score_functions.disabled`, raises before that point. A fetcher given no ``mapper`` uses one that scores. If
+mapping failure is not an acceptable outcome for your application, initialize the ``Mapper`` with
+``on_unmapped='raise'`` to raise an error for unmapped values. A value that filters leave without candidates (only −∞
+scores) is not reported.
 
 Verbose logging
 ~~~~~~~~~~~~~~~
