@@ -170,7 +170,7 @@ class ConfigMetadata(BaseMetadata):
 
 def _fingerprint_default(obj: Any) -> str:
     # TOML date and time literals. Tagged, so that changing a date to an equal string still changes the fingerprint.
-    if isinstance(obj, date | time):
+    if isinstance(obj, (date, time)):
         return f"{type(obj).__name__}:{obj.isoformat()}"
     raise TypeError(f"Object of type {type(obj).__name__} is not JSON serializable")
 

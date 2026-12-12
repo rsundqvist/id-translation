@@ -52,7 +52,6 @@ def derive_fetcher_schema(main: dict[str, Any]) -> dict[str, Any]:
 
 
 def published_schemas() -> dict[str, dict[str, Any]]:
-    """Return every schema to publish, keyed by output filename."""
     main = _load(MAIN_FILENAME)
     return {
         MAIN_FILENAME: main,

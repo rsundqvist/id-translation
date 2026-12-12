@@ -118,7 +118,6 @@ def translate_sequence(
 
 
 def verify_names(data_len: int, names: list[NameType]) -> None:  # pragma: no cover
-    """Verify that the length of names is either 1 or equal to the length of the data."""
     num_names = len(names)
     if num_names not in {1, data_len}:
         raise ValueError(

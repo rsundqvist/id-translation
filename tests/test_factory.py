@@ -427,6 +427,18 @@ class TestCacheAccess:
         assert "hunter2" not in str(exc_info.value)
         assert exc_info.value.__notes__[0] == "Hint: Subclass CacheAccess."
 
+    def test_factory_returns_a_class(self, tmp_path):
+        cache = f"""
+        [fetching.cache.'{__name__}.{returns_a_class.__name__}']
+        """
+
+        match = (
+            "Expected an instance of 'CacheAccess', but tests.test_factory.returns_a_class()"
+            " produced the class 'tests.test_factory.FuncCacheAccess', not an instance."
+        )
+        with pytest.raises(ConfigFileError, match=re.escape(match)):
+            self.create(tmp_path, cache)
+
     def test_only_one_cached(self, tmp_path):
         from id_translation.fetching.exceptions import CacheAccessNotAvailableError
 
@@ -488,6 +500,15 @@ class TestCacheAccess:
 class BadCacheAccess:
     def __init__(self, **kwargs: Any) -> None:
         pass
+
+
+class FuncCacheAccess(BadCacheAccess):
+    def func(self) -> None:  # ``tname()`` follows a ``func`` attribute, even on a type.
+        pass
+
+
+def returns_a_class() -> type:
+    return FuncCacheAccess
 
 
 class DummyCacheAccess(CacheAccess[Any, Any]):

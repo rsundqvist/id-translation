@@ -6,7 +6,7 @@ from typing import Any, Generic
 from rics.misc import get_by_full_name, tname
 
 from .. import logging as _logging
-from .._utils import require_bool
+from .._utils import require_bool, type_name
 from . import filter_functions, heuristic_functions, score_functions
 from ._kwargs import check_function_kwargs
 from .types import CandidateType, ContextType, HeuristicsTypes, ScoreFunction, ValueType
@@ -82,7 +82,7 @@ class HeuristicScore(Generic[ValueType, CandidateType, ContextType]):
     def __repr__(self) -> str:
         score_function = self._score
         heuristics = self._heuristics
-        return f"{tname(self)}({score_function=}, {heuristics=})"
+        return f"{type_name(self, include_module=False)}({score_function=}, {heuristics=})"
 
     def __call__(
         self,
@@ -92,7 +92,6 @@ class HeuristicScore(Generic[ValueType, CandidateType, ContextType]):
         task_id: int | None = None,
         **kwargs: Any,
     ) -> Iterable[float]:
-        """Apply `score_function` with heuristics and short-circuiting."""
         candidates = list(candidates)
 
         base_score = list(self.score_function(value, candidates, context, **kwargs))  # Unmodified score
@@ -169,7 +168,7 @@ class HeuristicScore(Generic[ValueType, CandidateType, ContextType]):
 
     def __str__(self) -> str:
         score_function = tname(self.score_function, prefix_classname=True)
-        return f"{tname(self)}([{' | '.join(map(_stringify, self._heuristics))}] -> {score_function})"
+        return f"{type_name(self, include_module=False)}([{' | '.join(map(_stringify, self._heuristics))}] -> {score_function})"
 
 
 def _stringify(*args: Any) -> str:

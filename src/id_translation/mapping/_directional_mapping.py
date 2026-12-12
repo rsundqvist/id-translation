@@ -1,8 +1,7 @@
 from collections.abc import Hashable, Iterable, Mapping
 from typing import Any, Generic, TypeVar
 
-from rics.misc import tname
-
+from .._utils import type_name
 from ._cardinality import Cardinality
 from .exceptions import CardinalityError
 from .types import HL, HR, CardinalityType, LeftToRight, RightToLeft
@@ -166,7 +165,7 @@ class DirectionalMapping(Generic[HL, HR]):  # noqa: PLW1641
     def __repr__(self) -> str:
         n_left = len(self._left_to_right)
         n_right = len(self._right_to_left)
-        return f"{tname(self)}({n_left} left | {n_right} right, type={self.cardinality.name})"
+        return f"{type_name(self, include_module=False)}({n_left} left | {n_right} right, type={self.cardinality.name})"
 
     def __bool__(self) -> bool:
         return bool(self._left_to_right or self._right_to_left)

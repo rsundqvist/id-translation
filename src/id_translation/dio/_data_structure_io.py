@@ -1,5 +1,3 @@
-"""Insertion and extraction of IDs and translations."""
-
 from abc import abstractmethod
 from collections.abc import Mapping, Sequence
 from typing import Any, ClassVar, Generic

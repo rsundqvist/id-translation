@@ -1,8 +1,6 @@
 from collections.abc import Iterable, Mapping
 from typing import Any, Literal, Self
 
-from rics.misc import tname
-
 from .._utils import type_name
 from .parse_format_string import Element, get_elements
 from .types import PlaceholderAttributes, PlaceholdersTuple
@@ -249,7 +247,7 @@ class Format:
         return tuple(ans)
 
     def __repr__(self) -> str:
-        return f"{tname(self)}({self._fmt!r})"
+        return f"{type_name(self, include_module=False)}({self._fmt!r})"
 
     def __eq__(self, other: object) -> bool:
         if not isinstance(other, Format):

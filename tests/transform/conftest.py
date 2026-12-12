@@ -1,5 +1,3 @@
-"""Shared helpers for transformer tests."""
-
 from collections.abc import Mapping, MutableMapping, Sequence
 
 from id_translation import Translator
@@ -33,7 +31,6 @@ def make_translator(
     *,
     return_all: bool = True,
 ) -> Translator[str, str, int]:
-    """Register `transformers` through the constructor or the method, depending on `how`."""
     fetcher = MemoryFetcher[str, int](DATA, return_all=return_all)
 
     if how == "init":

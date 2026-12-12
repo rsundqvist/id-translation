@@ -73,6 +73,21 @@ def test_records_are_labelled_by_their_own_fetcher(caplog: pytest.LogCaptureFixt
     assert {r.fetcher_class for r in a_records} == {"MemoryFetcher"}  # type: ignore[attr-defined]
 
 
+def test_fetcher_class_names_the_class_not_its_func(caplog: pytest.LogCaptureFixture) -> None:
+    """``tname()`` follows a ``func`` attribute, even on a type."""
+
+    class FuncFetcher(MemoryFetcher[str, int]):
+        def func(self) -> None:
+            pass
+
+    fetcher = FuncFetcher({"s": {"id": [1], "name": ["one"]}})
+    with enable_verbose_debug_messages(), caplog.at_level(logging.DEBUG, logger="id_translation"):
+        fetcher.fetch([IdsToFetch("s", {1})])
+
+    classes = {r.fetcher_class for r in caplog.records if hasattr(r, "fetcher_class")}
+    assert classes == {f"{__name__}.FuncFetcher"}
+
+
 def test_caller_extra_is_kept(caplog: pytest.LogCaptureFixture) -> None:
     fetcher = make("a.toml")
 

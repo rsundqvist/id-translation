@@ -569,11 +569,9 @@ class _BinaryUuid(TypeDecorator[UUID]):
     cache_ok = True
 
     def process_bind_param(self, value: UUID | None, _dialect: Any) -> bytes | None:
-        """Mimic UUID_TO_BIN."""
         return None if value is None else value.bytes
 
     def process_result_value(self, value: bytes | None, _dialect: Any) -> UUID | None:
-        """Mimic BIN_TO_UUID."""
         return None if value is None else UUID(bytes=value)
 
 
@@ -583,11 +581,9 @@ class _String32Uuid(TypeDecorator[UUID]):
     cache_ok = True
 
     def process_bind_param(self, value: UUID | None, _dialect: Any) -> str | None:
-        """To string representation without dashes."""
         return None if value is None else value.hex
 
     def process_result_value(self, value: str | None, _dialect: Any) -> UUID | None:
-        """From string representation without dashes."""
         return None if value is None else UUID(value)
 
 
@@ -597,9 +593,7 @@ class _String36Uuid(TypeDecorator[UUID]):
     cache_ok = True
 
     def process_bind_param(self, value: UUID | None, _dialect: Any) -> str | None:
-        """To string representation with dashes."""
         return None if value is None else str(value)
 
     def process_result_value(self, value: str | None, _dialect: Any) -> UUID | None:
-        """From string representation with dashes."""
         return None if value is None else UUID(value)

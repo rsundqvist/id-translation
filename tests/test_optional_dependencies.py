@@ -78,8 +78,6 @@ class TestOptionalFetchers:
 
 
 class TestFloatCoercion:
-    """Numpy is used for performance reasons in a few places."""
-
     def test_without_numpy(self, numpy_missing, monkeypatch):
         from id_translation import Translator
         from id_translation._tasks import TranslationTask
@@ -198,11 +196,10 @@ def hide_module(monkeypatch: pytest.MonkeyPatch, name: str) -> None:
 def test_source_does_not_use_import_functions_hidden_from_the_hook():
     """Guard the known blind spot of :func:`hide_module`.
 
-    The hook intercepts ``builtins.__import__``, which every ``import`` *statement* goes through -- including
-    statements in entrypoint modules loaded via ``importlib.metadata``. But ``importlib.import_module``,
-    ``importlib.util.find_spec`` and direct ``__import__(...)`` calls bypass ``builtins.__import__`` entirely: an
-    optional dependency imported that way would silently escape every ``*_missing`` fixture. No source module uses
-    them today; if this test fails, either use a plain import statement or extend :func:`hide_module`.
+    The hook only blocks imports whose ``globals`` name an ``id_translation`` module, which every ``import``
+    statement passes. ``importlib.import_module`` and ``importlib.util.find_spec`` bypass it or call it without
+    ``globals``, and so does a direct ``__import__(...)`` call: an optional dependency imported that way escapes
+    every ``*_missing`` fixture. If this test fails, use a plain import statement or extend :func:`hide_module`.
     """
     import id_translation
 

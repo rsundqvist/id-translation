@@ -134,6 +134,7 @@ from rics.strings import format_kwargs as _format_partial_kwargs
 from id_translation import Translator as _Translator
 from id_translation import translator_typing as _trt
 from id_translation import types as _tt
+from id_translation._utils import type_name as _type_name
 from id_translation.offline import Format as _Format
 from id_translation.offline import types as _ot
 from id_translation.types import TranslatableT
@@ -464,7 +465,7 @@ class TranslationHelper(_t.Generic[_tt.NameType, _tt.SourceType, _tt.IdType]):
 
 def _name_translator_or_factory(arg: _t.Any) -> str:
     if isinstance(arg, _Translator):
-        return f"{_tname(arg, include_module=True)}()"
+        return f"{_type_name(arg)}()"
 
     if isinstance(arg, _functools.partial):
         parts = [_name_translator_or_factory(arg.func), *map(_ReprFormatter().format_value, arg.args)]
@@ -472,7 +473,7 @@ def _name_translator_or_factory(arg: _t.Any) -> str:
             parts.append(_format_partial_kwargs(arg.keywords))
         return f"partial({', '.join(parts)})"
 
-    return _tname(arg, include_module=True, prefix_classname=True)
+    return _tname(arg, attrs=None, include_module=True, prefix_classname=True)
 
 
 class _AbortTranslation(Exception):  # noqa: N818

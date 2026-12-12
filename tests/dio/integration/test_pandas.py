@@ -263,7 +263,6 @@ def test_series_from_multiindex_columns_frame(tmap, level, reorder):
 @pytest.mark.parametrize("level", [2, "2"], ids=lambda s: type(s).__name__)
 def test_bad_level(level: str | int, cls: type[PandasT]) -> None:
     """Annotations are added in PandasIO.names() only."""
-
     translatable = pd.Series(name=("level-1", "level-0"))
     if cls is pd.DataFrame:
         translatable = translatable.to_frame()
@@ -376,7 +375,6 @@ class TestOrdered:
         assert result.cat.categories.to_list() == ["<Failed: id=-1>", "c", "a", "b"]
 
     def test_id_order_dedupes_shared_translations(self, ordered_tmap):
-        """Categories must be unique even when several IDs translate to the same name."""
         series = pd.Series([1, 2, 3, 10], name="s")
         io = PandasIO[pd.Series](as_category=True, ordered="id")
         result = io.insert(series, names=["s"], tmap=ordered_tmap, copy=True)

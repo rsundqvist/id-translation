@@ -1,8 +1,3 @@
-"""Handler which pretty-prints (color) logger output to stdout.
-
-Used by :func:`~id_translation.logging.enable_verbose_debug_messages`.
-"""
-
 import logging
 from datetime import datetime
 from enum import StrEnum
@@ -16,8 +11,6 @@ ExcInfo: TypeAlias = tuple[type[BaseException], BaseException, TracebackType | N
 
 
 class Color(StrEnum):
-    """Colors used for highlighting."""
-
     reset = "\033[0m"
     red = "\033[31m"
     green = "\033[32m"
@@ -88,7 +81,6 @@ class DebugLoggingFormatter(logging.Formatter):
         self._lock = RLock()  # Reentrant: one leaked by an interrupt must not deadlock the thread that leaked it.
 
     def formatMessage(self, record: logging.LogRecord) -> str:  # noqa: N802
-        """Emit pretty-printed log record."""
         task_id = self._task_id(record)
         created = self._created(record)
         indentation = self._indentation(record)
@@ -100,7 +92,6 @@ class DebugLoggingFormatter(logging.Formatter):
         return " ".join(filter(bool, parts))
 
     def formatException(self, ei: ExcInfo) -> str:  # noqa: N802
-        """Emit exception with highlighting."""
         s = super().formatException(ei)
         s = self._highlight(s)
         return s

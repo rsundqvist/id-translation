@@ -434,7 +434,6 @@ class NounTransformer:
 
 
 def _get_noun_transformer(plural_to_singular: PluralToSingularArg) -> _abc.Callable[[str], str]:
-    """Returns a NOOP if `plural_to_singular` is ``False``."""
     if plural_to_singular is False:
         return lambda noun: noun
 

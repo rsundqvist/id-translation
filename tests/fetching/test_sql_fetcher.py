@@ -296,8 +296,6 @@ def test_disconnected(connection_string):
 
 
 class TestUrlConnectionString:
-    """`connection_string` accepts a `sqlalchemy.engine.URL`, not just a string."""
-
     def test_fetch_translations(self, connection_string):
         fetcher = SqlFetcher(sqlalchemy.make_url(connection_string))
         try:

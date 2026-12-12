@@ -8,7 +8,6 @@ from types import MappingProxyType
 from typing import Any, Generic, Self, TypedDict, final
 
 from rics.collections.dicts import InheritedKeysDict, reverse_dict
-from rics.misc import tname
 from rics.strings import format_seconds as fmt_sec
 
 from .. import logging as _logging
@@ -1014,7 +1013,6 @@ class AbstractFetcher(Fetcher[SourceType, IdType]):
     # Pass a `mapper` to change them.
     @classmethod
     def _default_mapper_kwargs(cls) -> dict[str, Any]:
-        """Return default :class:`~id_translation.mapping.Mapper` arguments for ``AbstractFetcher`` implementations."""
         return dict(
             score_function=HeuristicScore(
                 cls._default_score_function,  # type: ignore
@@ -1025,14 +1023,13 @@ class AbstractFetcher(Fetcher[SourceType, IdType]):
 
     @classmethod
     def _default_score_function(cls, value: str, candidates: Iterable[str], context: str) -> Iterable[float]:
-        """Compute score for candidates."""
         return modified_hamming(value, candidates, context)
 
     def __str__(self) -> str:
         return f"{type(self).__name__}(sources={format_sources(self._placeholders)})"
 
     def _cls_name(self) -> str:
-        return tname(self, include_module=True).removeprefix(__package__ + ".")
+        return type_name(self).removeprefix(__package__ + ".")
 
     def __deepcopy__(self, memo: dict[int, Any] | None = None) -> Self:
         if memo is None:

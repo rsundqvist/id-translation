@@ -3,9 +3,8 @@ from copy import copy
 from typing import TYPE_CHECKING, Any, Generic, Self
 
 from rics.collections.dicts import InheritedKeysDict
-from rics.misc import tname
 
-from .._utils import add_hints
+from .._utils import add_hints, type_name
 from ..transform.types import Transformer
 from ..types import HasSources, IdType, NameToSource, NameType, SourceType
 from ._format import Format
@@ -352,7 +351,7 @@ class TranslationMap(
         len_per_source = self.len_per_source
         order = sorted(len_per_source, key=len_per_source.__getitem__, reverse=True)
         sources = ", ".join(f"'{source}': {len_per_source[source]} IDs" for source in order)
-        return f"{tname(self)}({sources})"
+        return f"{type_name(self, include_module=False)}({sources})"
 
 
 def _reverse(translations: Mapping[IdType, str], source: Any) -> dict[str, IdType]:

@@ -863,3 +863,32 @@ def test_result_is_in_source_order_when_children_finish_out_of_order(fetch_all):
     fetcher = MultiFetcher(Slow({"a": {"id": [1]}}), Fast({"b": {"id": [1]}}), max_workers=2)
     result = fetcher.fetch_all() if fetch_all else fetcher.fetch([IdsToFetch("a", {1}), IdsToFetch("b", {1})])
     assert list(result) == fetcher.sources == ["a", "b"]
+
+
+def test_names_children_and_itself_by_class_not_func(caplog: pytest.LogCaptureFixture) -> None:
+    """``tname()`` follows a ``func`` attribute, even on a type."""
+
+    class FuncMulti(MultiFetcher[str, int]):
+        def func(self) -> None:
+            pass
+
+    class FuncChild(MemoryFetcher[str, int]):
+        def func(self) -> None:
+            pass
+
+        def __str__(self) -> str:  # Not bundled: an undiscovered child is named by its type.
+            return "custom"
+
+    a = FuncChild({"a": {"id": [1], "name": ["one"]}})
+    b = FuncChild({"b": {"id": [2], "name": ["two"]}})
+    fetcher = FuncMulti(a, b, max_workers=2)
+    assert repr(fetcher) == "FuncMulti(max_workers=2, fetchers=[\n    FuncChild,\n    FuncChild,\n])"
+
+    with caplog.at_level(logging.DEBUG, logger="id_translation"):
+        fetcher.fetch([IdsToFetch("a", {1}), IdsToFetch("b", {2})])
+
+    own = [r for r in caplog.records if r.name == "id_translation.fetching.FuncMulti"]
+    assert {r.fetcher_class for r in own if hasattr(r, "fetcher_class")} == {f"{__name__}.FuncMulti"}
+    children = [r for r in caplog.records if r.name == "id_translation.fetching.FuncChild"]
+    threads = {str(r.threadName).rpartition("_")[0] for r in children if "Begin fetching" in r.getMessage()}
+    assert threads == {"FuncMulti"}

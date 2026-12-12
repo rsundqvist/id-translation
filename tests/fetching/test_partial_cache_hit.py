@@ -1,5 +1,3 @@
-"""Partial cache hits: the fetcher fetches only the uncovered IDs and merges them with the cached rows."""
-
 import dataclasses
 
 import pytest
@@ -20,8 +18,6 @@ PEOPLE = {
 
 
 class RecordingFetcher(AbstractFetcher[str, int]):
-    """Returns exactly the requested IDs/placeholders and records every source call."""
-
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
         self.calls: list[tuple[tuple[str, ...], set[int] | None]] = []
@@ -37,8 +33,6 @@ class RecordingFetcher(AbstractFetcher[str, int]):
 
 
 class StubCache(CacheAccess[str, int]):
-    """Returns a fixed ``load`` result and records ``store`` calls."""
-
     def __init__(self, result: object) -> None:
         super().__init__()
         self.result = result

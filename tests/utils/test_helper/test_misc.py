@@ -45,6 +45,11 @@ def _create_translator():
     return Translator[str, str, int]()
 
 
+class _FuncTranslator(Translator[str, str, int]):
+    def func(self) -> None:  # ``tname()`` follows a ``func`` attribute, even on a type.
+        pass
+
+
 class _Factories:
     @classmethod
     def create(cls):
@@ -57,6 +62,8 @@ class _Factories:
         (Translator[str, str, int](), "id_translation.Translator()"),
         (Translator, "id_translation.Translator"),
         (_create_translator, f"{__name__}._create_translator"),
+        (_FuncTranslator, f"{__name__}._FuncTranslator"),
+        (partial(_FuncTranslator), f"partial({__name__}._FuncTranslator)"),
         (_Factories.create, f"{__name__}._Factories.create"),
         (partial(_create_translator), f"partial({__name__}._create_translator)"),
         (

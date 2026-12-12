@@ -143,5 +143,4 @@ _permutations = [
 
 @pytest.mark.parametrize("c0, c1, expected", _permutations, ids=map(_test_lt_id, _permutations))
 def test_superset(c0, c1, expected):
-    """Test whether ``c0`` is a superset of ``c1``."""
     assert (c0 >= c1) is expected

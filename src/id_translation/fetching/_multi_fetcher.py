@@ -7,10 +7,10 @@ from types import MappingProxyType
 from typing import Any, Literal, Never, Self
 
 from rics.logs import LogLevel, convert_log_level
-from rics.misc import tname
 from rics.strings import format_seconds as fmt_sec
 from rics.types import LiteralHelper
 
+from .._utils import type_name
 from .._utils.emit_warning import emit_warning
 from .._utils.locks import DiscoveryGuard
 from ..exceptions import MissingPlaceholderError
@@ -63,7 +63,7 @@ class MultiFetcher(Fetcher[SourceType, IdType]):
         self._logger = _ExtraLoggerAdapter(
             logging.getLogger(__package__).getChild(type(self).__name__),
             {
-                "fetcher_class": tname(type(self), include_module=True).removeprefix(__package__ + "."),
+                "fetcher_class": type_name(self).removeprefix(__package__ + "."),
                 "fetcher_config_file": None,  # Like AbstractFetcher records; a MultiFetcher has no file of its own.
             },
         )
@@ -407,7 +407,7 @@ class MultiFetcher(Fetcher[SourceType, IdType]):
                 self._raise_with_notes(e, fetcher)
             return fid, result
 
-        with ThreadPoolExecutor(max_workers=self.max_workers, thread_name_prefix=tname(self)) as executor:
+        with self._executor() as executor:
             futures = [executor.submit(fetch, fid) for fid in tasks]
             ans = self._gather(futures, operation="FETCH", task_id=task_id)
 
@@ -488,7 +488,7 @@ class MultiFetcher(Fetcher[SourceType, IdType]):
                 self._raise_with_notes(e, fetcher)
             return fid, result
 
-        with ThreadPoolExecutor(max_workers=self.max_workers, thread_name_prefix=tname(self)) as executor:
+        with self._executor() as executor:
             futures = [executor.submit(fetch_all, fid) for fid in tasks]
             ans = self._gather(futures, operation="FETCH_ALL", task_id=task_id)
 
@@ -510,8 +510,17 @@ class MultiFetcher(Fetcher[SourceType, IdType]):
 
     @property
     def on_source_conflict(self) -> OnSourceConflict:
-        """Action to take when multiple fetchers :meth:`claim <id_translation.fetching.Fetcher.initialize_sources>` the same source."""
+        """Action to take when multiple fetchers :meth:`claim <id_translation.fetching.Fetcher.initialize_sources>` the same source.
+
+        One of ``'raise'``, ``'warn'`` or ``'ignore'``.
+        """
         return self._on_source_conflict
+
+    def _executor(self) -> ThreadPoolExecutor:
+        return ThreadPoolExecutor(
+            max_workers=self.max_workers,
+            thread_name_prefix=type_name(self, include_module=False),
+        )
 
     def _gather(
         self,
@@ -552,7 +561,7 @@ class MultiFetcher(Fetcher[SourceType, IdType]):
                 source,
                 returned_by=self._format_child(fid),
                 owner=None if owner_id is None else self._format_child(owner_id),
-                implementation=tname(type(self._id_to_fetcher[fid]), include_module=True),
+                implementation=type_name(self._id_to_fetcher[fid]),
                 operation=operation,
                 task_id=task_id,
             )
@@ -561,7 +570,7 @@ class MultiFetcher(Fetcher[SourceType, IdType]):
         max_workers = self.max_workers
         # A snapshot: discovery in another thread may discard children while this runs.
         fetchers = "\n    ".join(f"{self._child_str(f)}," for f in [*self._id_to_fetcher.values()])
-        return f"{tname(self)}({max_workers=}, fetchers=[\n    {fetchers}\n])"
+        return f"{type_name(self, include_module=False)}({max_workers=}, fetchers=[\n    {fetchers}\n])"
 
     def format_child(self, fetcher: Fetcher[SourceType, IdType]) -> str:
         """Format a managed fetcher with rank, hex ID and, if known, its configuration file.
@@ -590,7 +599,8 @@ class MultiFetcher(Fetcher[SourceType, IdType]):
         else:
             discovered = self._placeholders is not None  # Set only once every remaining child is discovered.
 
-        return str(fetcher) if discovered else tname(type(fetcher))  # No try/catch, raising __str__() is a broken impl.
+        # No try/catch, raising __str__() is a broken impl.
+        return str(fetcher) if discovered else type_name(fetcher, include_module=False)
 
     def _discard(self, fetcher_id: int) -> None:
         pretty = self._format_child(fetcher_id)

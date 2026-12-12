@@ -31,13 +31,14 @@ def initialize(
         return instance
 
     # Name the arguments only: their values may be interpolated secrets, and so may the instance's repr.
-    msg = (
-        f"Expected an instance of '{instance_of.__name__}', but {name}({', '.join(kwargs)})"
-        f" produced a '{tname(instance, include_module=True)}'."
-    )
+    if isinstance(instance, type):
+        produced = f"the class '{tname(instance, attrs=None, include_module=True)}', not an instance"
+    else:
+        produced = f"a '{type_name(instance)}'"
+    msg = f"Expected an instance of '{instance_of.__name__}', but {name}({', '.join(kwargs)}) produced {produced}."
     raise ConfigFileError(msg, hints=hint or f"Subclass {instance_of.__name__}.")
 
 
 def expect_table(value: Any, toml_path: str) -> None:
     if not isinstance(value, dict):
-        raise ConfigFileError(f"[{toml_path}] must be a table, not {type(value).__name__}.")
+        raise ConfigFileError(f"[{toml_path}] must be a table, not {type_name(value, include_module=False)}.")

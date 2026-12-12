@@ -1,11 +1,3 @@
-"""The :class:`~id_translation.fetching.CacheAccess` integration for :class:`~id_translation.fetching.AbstractFetcher`.
-
-:class:`CacheCoordinator` owns the cache flow (load dispatch, complement fetch, merge, store). The fetcher composes one
-and passes itself, so the coordinator can invoke the fetcher primitives ``_make_fetch_instruction`` and
-``_call_user_impl`` directly. The stateless helpers ``_covered_ids``, ``_merge``, ``_to_wanted``, ``_with_aliases`` and
-``_normalize`` are its building blocks.
-"""
-
 import dataclasses
 import logging
 from collections.abc import Callable, Collection
@@ -23,8 +15,6 @@ if TYPE_CHECKING:
 
 
 class NoopCacheAccess(CacheAccess[Any, Any]):
-    """A disabled :class:`~id_translation.fetching.CacheAccess`; the default when a fetcher has no caching configured."""
-
     @property
     def enabled(self) -> bool:
         return False

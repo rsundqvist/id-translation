@@ -65,7 +65,6 @@ def check_status(dialect: str) -> None:
 
 
 def check_s3_status(endpoint_url: str) -> None:
-    """Equivalent of :func:`check_status`, but for the S3 container used by ``PandasFetcher`` tests."""
     parsed = urlparse(endpoint_url)
     host = parsed.hostname or "localhost"
     port = parsed.port or 9000

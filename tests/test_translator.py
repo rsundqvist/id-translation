@@ -57,7 +57,7 @@ def verification_context(purpose):
 
 
 class UnitTestTranslator(RealTranslator[str, str, int]):
-    """Test implementation that performs additional verification."""
+    """Subclass for tests that check the type survives `from_config()` and `restore()`."""
 
 
 class FailsToUnpickle:
@@ -1147,6 +1147,19 @@ def test_translation_map_raises():
         RealTranslator(RealTranslator[str, str, int]({"a": {1: "one"}}).cache)
 
     assert len(exc_info.value.__notes__) == 1
+
+
+def test_translation_map_raises_naming_the_class_not_its_func():
+    """``tname()`` follows a ``func`` attribute, even on a type."""
+
+    class FuncTranslator(RealTranslator[str, str, int]):
+        def func(self) -> None:
+            pass
+
+    with pytest.raises(TypeError, match=r"^Cannot create a FuncTranslator from a TranslationMap\.") as exc_info:
+        FuncTranslator(RealTranslator[str, str, int]({"a": {1: "one"}}).cache)
+    assert exc_info.value.__notes__ == ["Hint: Use FuncTranslator(translation_map.to_dicts(), ...) instead."]
+    assert repr(FuncTranslator({"a": {1: "one"}})).startswith("FuncTranslator(online=False: ")
 
 
 def test_inline_data_from_any_mapping():

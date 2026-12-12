@@ -20,7 +20,6 @@ from typing import (
 from rics.collections.dicts import InheritedKeysDict, MakeType
 from rics.collections.misc import as_list
 from rics.env.read import read_bool
-from rics.misc import tname
 from rics.paths import AnyPath, any_path_to_path
 from rics.strings import format_seconds as fmt_sec
 from rics.types import LiteralHelper
@@ -198,8 +197,8 @@ class Translator(Generic[NameType, SourceType, IdType], HasSources[SourceType]):
         elif isinstance(fetcher, TranslationMap):
             # The map carries its own format, defaults and transformers. So does this constructor. Either side winning
             # silently loses the other's, and a lost transformer can break translation in confusing ways.
-            exc = TypeError(f"Cannot create a {tname(self)} from a TranslationMap.")
-            exc.add_note(f"Hint: Use {tname(self)}(translation_map.to_dicts(), ...) instead.")
+            exc = TypeError(f"Cannot create a {type_name(self, include_module=False)} from a TranslationMap.")
+            exc.add_note(f"Hint: Use {type_name(self, include_module=False)}(translation_map.to_dicts(), ...) instead.")
             if sources := list(fetcher.transformers):
                 exc.add_note(f"Hint: The map has transformers for sources {sources}; pass `transformers` too.")
             raise exc
@@ -413,7 +412,7 @@ class Translator(Generic[NameType, SourceType, IdType], HasSources[SourceType]):
         except TypeError as e:
             hint = f"{type(self).__name__}.copy(fetcher='keep')"
             if mode == "copy":
-                e.add_note(f"Hint: Could not clone {tname(self.fetcher, include_module=True)}. Use {hint} to reuse it.")
+                e.add_note(f"Hint: Could not clone {type_name(self.fetcher)}. Use {hint} to reuse it.")
                 raise
             emit_warning(
                 f"Failed to clone fetcher (TypeError: {e}). Caller instance will be reused."
@@ -1338,7 +1337,7 @@ class Translator(Generic[NameType, SourceType, IdType], HasSources[SourceType]):
             path.parent.mkdir(parents=True, exist_ok=True)
             replace_atomically(path, lambda f: pickle.dump(self, f))
 
-            cls = tname(self, include_module=True)
+            cls = type_name(self)
             LOGGER.info(
                 f"Serialized '{cls}' of size {path.stat().st_size / 2**20:.2g} MiB at path='{path}'.",
                 extra=dict(
@@ -1632,7 +1631,7 @@ class Translator(Generic[NameType, SourceType, IdType], HasSources[SourceType]):
         task.add_timing("fetch", perf_counter() - start)
 
         if missing := [itf.source for itf in ids_to_fetch if itf.source not in source_translations]:
-            msg = f"{tname(self.fetcher)}.fetch() returned no translations for requested sources {missing}."
+            msg = f"{type_name(self.fetcher, include_module=False)}.fetch() returned no translations for requested sources {missing}."
             raise ImplementationError(msg, hints="Return a PlaceholderTranslations for every requested source.")
         return source_translations
 
@@ -1693,7 +1692,7 @@ class Translator(Generic[NameType, SourceType, IdType], HasSources[SourceType]):
         more = f"fetcher={self.fetcher}" if self.online else f"cache={self.cache}"
 
         online = self.online
-        return f"{tname(self)}({online=}: {more})"
+        return f"{type_name(self, include_module=False)}({online=}: {more})"
 
 
 def _handle_default(

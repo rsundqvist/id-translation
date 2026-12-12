@@ -454,7 +454,6 @@ def _sorted_ids(translations: dict[_tt.IdType, str]) -> list[_tt.IdType]:
 
 
 def _sorted_group(ids: list[_tt.IdType]) -> list[_tt.IdType]:
-    """Sort same-typed IDs, falling back to `str` for the rare type that does not compare to itself."""
     try:
         return sorted(ids)
     except TypeError:
@@ -462,7 +461,6 @@ def _sorted_group(ids: list[_tt.IdType]) -> list[_tt.IdType]:
 
 
 def _is_missing(idx: object) -> bool:
-    """Check for a null-like ID, without assuming the result can be truth-tested."""
     try:
         return bool(_pd.isna(idx))
     except (TypeError, ValueError):

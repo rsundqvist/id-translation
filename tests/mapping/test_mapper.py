@@ -11,7 +11,7 @@ from id_translation.mapping.types import MatchTuple
 
 
 def _weird_score(value: str, candidates: Iterable[int], _context: None) -> Iterable[float]:
-    """Hacky scores function that matches string values do integer candidates. Used to bypass the identity matching."""
+    """Reads each digit of an int candidate as a letter (1 -> 'a', 2 -> 'b'): 'a' scores 1.0 against 1 and 0.5 against 12."""
     assert len(value) == 1
 
     mapping = {"1": "a", "2": "b"}

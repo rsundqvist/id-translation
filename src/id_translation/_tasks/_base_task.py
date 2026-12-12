@@ -35,22 +35,18 @@ class BaseTask(Generic[NameType, SourceType, IdType]):
         self._timings: dict[str, float] = {}
 
     def add_timing(self, key: str, value: float, /) -> None:
-        """Add timing."""
         # assert key not in self._timings, f"duplicate {key=}"
         self._timings[key] = value
 
     def get_timings_ms(self) -> dict[str, float]:
-        """Retrieve timings."""
         return {k: round(1000 * v, 3) for k, v in self._timings.items()}
 
     @property
     def io(self) -> DataStructureIO[Translatable[NameType, IdType], NameType, SourceType, IdType]:
-        """Initialized :class:`~id_translation.dio.DataStructureIO` instance."""
         return self._io
 
     @property
     def type_name(self) -> str:
-        """Stylized type name, e.g. `'DataFrame'`."""
         if self._type_name is None:
             self._type_name = repr(type(self.translatable).__name__)
         return self._type_name
@@ -63,5 +59,4 @@ class BaseTask(Generic[NameType, SourceType, IdType]):
 
     @property
     def task_id(self) -> int:
-        """Generated ID for this task. Used for logging."""
         return self._task_id

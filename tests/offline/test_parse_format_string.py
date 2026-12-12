@@ -218,7 +218,6 @@ def test_positional_fmt():
 
 
 def test_parse_block_omits_attributes_for_defaulted_placeholders():
-    """ai/codex: Found by AI review."""
     block = Element.parse_block("{id}:{name.first}:{age}", defaults={"id": 1})
 
     assert block.parsed_block == "1:{name.first}:{age}"

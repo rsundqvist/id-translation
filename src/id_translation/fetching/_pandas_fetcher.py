@@ -10,7 +10,7 @@ from rics.misc import get_by_full_name, tname
 from rics.types import AnyPath
 
 from .. import _uuid_utils
-from .._utils import add_hints, require_bool
+from .._utils import add_hints, require_bool, type_name
 from ..logging import generate_task_id
 from ..offline.types import PlaceholderTranslations
 from ..types import ID, IdType
@@ -236,7 +236,7 @@ class PandasFetcher(AbstractFetcher[str, IdType]):
     def __repr__(self) -> str:
         read_path_format = self.format_source("{}")
         return_all = self.return_all
-        return f"{tname(self)}(read_function={self._read_name}, {read_path_format=}, {return_all=})"
+        return f"{type_name(self, include_module=False)}(read_function={self._read_name}, {read_path_format=}, {return_all=})"
 
     def _check_read_path_format(
         self,

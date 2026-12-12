@@ -1,16 +1,4 @@
-"""Race-condition tests for free-threaded (GIL-less) Python 3.14+.
-
-These tests run many threads against a *shared* :class:`~id_translation.Translator`
-on a no-GIL (``Py_GIL_DISABLED``) interpreter. With the GIL removed, latent data
-races in shared mutable state actually manifest, so we assert per-call output
-correctness: any corruption from a race makes a thread's result diverge from the
-single-threaded baseline and fails the test.
-
-The whole module is skipped unless run on a free-threaded build of Python 3.14+;
-individual tests fail if the GIL was re-enabled at runtime (e.g. by
-a C extension that is not free-threading compatible), since that would serialize
-execution and give false confidence.
-"""
+"""Race-condition tests for free-threaded (GIL-less) Python 3.14+."""
 
 import copy
 import os
@@ -62,13 +50,11 @@ def _require_gil_disabled() -> None:
 
 @pytest.fixture
 def online_translator() -> Translator[str, str, int]:
-    """A fresh online ``Translator`` backed by a ``HexFetcher``."""
     return _new_translator()
 
 
 @pytest.fixture
 def offline_translator() -> Translator[str, str, int]:
-    """A fresh ``Translator`` with translations cached in memory (disconnected)."""
     return _new_translator().go_offline()
 
 

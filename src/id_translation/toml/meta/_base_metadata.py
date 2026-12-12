@@ -24,16 +24,21 @@ class BaseMetadata(ABC):
 
     @abstractmethod
     def _to_dict(self, to_json: dict[str, Any]) -> dict[str, Any]:
-        """Turn `to_json` into JSON-serializable types."""
+        """Pop the subclass's attributes from `to_json`, returning them JSON-serializable.
+
+        ``to_dict`` asserts that nothing is left in `to_json`.
+        """
 
     @classmethod
     @abstractmethod
     def _deserialize(cls, from_json: dict[str, Any]) -> dict[str, Any]:
-        """Turn `from_json` into desired types."""
+        """Pop the subclass's keys from `from_json`, returning them as constructor arguments.
+
+        ``BaseMetadata.from_json`` raises a ``ValueError`` if anything is left in `from_json`.
+        """
 
     @abstractmethod
-    def _reason_not_equivalent(self, other: Self) -> str:
-        """Implementation-specific equivalence check."""
+    def _reason_not_equivalent(self, other: Self) -> str: ...
 
     def reason_not_equivalent(self, other: Self) -> str:
         """Explain why `other` is not equivalent to this instance.

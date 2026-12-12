@@ -1,5 +1,3 @@
-"""Ordered composition of transformers."""
-
 import typing as _t
 from collections import abc as _abc
 
@@ -143,7 +141,7 @@ def as_transformer(value: _Transformer[_IdType] | _abc.Sequence[_Transformer[_Id
         return value
 
     # `str` and `bytes` are Sequences, so an accidental string would otherwise chain its elements.
-    if isinstance(value, _abc.Sequence) and not isinstance(value, str | bytes | bytearray):
+    if isinstance(value, _abc.Sequence) and not isinstance(value, (str, bytes, bytearray)):
         _check_elements(value)
         # An empty sequence falls through to the stack, which owns the emptiness rule.
         return value[0] if len(value) == 1 else TransformerStack(*value)

@@ -10,6 +10,7 @@ from rics.strings import format_perf_counter as fmt_perf
 from rics.types import LiteralHelper
 
 from .. import logging as _logging
+from .._utils import type_name
 from .._utils.emit_warning import emit_warning
 from . import filter_functions as ff
 from . import score_functions as sf
@@ -331,7 +332,10 @@ class Mapper(Generic[ValueType, CandidateType, ContextType]):  # noqa: PLW1641
 
     @property
     def on_unmapped(self) -> OnUnmapped:
-        """Return the action to take if mapping fails for any values."""
+        """Return the action to take if mapping fails for any values.
+
+        A :attr:`~id_translation.mapping.types.OnUnmapped` value: ``'raise'``, ``'warn'`` or ``'ignore'``.
+        """
         return self._on_unmapped
 
     @property
@@ -507,7 +511,7 @@ class Mapper(Generic[ValueType, CandidateType, ContextType]):  # noqa: PLW1641
 
     def __repr__(self) -> str:
         score = self._score
-        return f"{tname(self)}({score=} >= {self._min_score}, {len(self._filters)} filters)"
+        return f"{type_name(self, include_module=False)}({score=} >= {self._min_score}, {len(self._filters)} filters)"
 
     def copy(self, **overrides: Any) -> Self:
         """Make a copy of this ``Mapper``.

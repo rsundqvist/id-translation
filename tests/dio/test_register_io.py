@@ -33,6 +33,18 @@ def test_entrypoint_groups():
     assert _resolve.ENTRYPOINT_GROUP == ENTRYPOINT_GROUP  # type: ignore[attr-defined]
 
 
+def test_pretty_io_name_names_the_class_not_its_func():
+    """``tname()`` follows a ``func`` attribute, even on a type."""
+
+    class FuncIO(DictIO[Any, Any, Any]):
+        @staticmethod
+        def func() -> None:
+            pass
+
+    assert pretty_io_name(FuncIO) == f"{__name__}.{FuncIO.__qualname__}"
+    assert pretty_io_name(DictIO.insert) == "id_translation.dio.default.DictIO.insert"
+
+
 def test_get_resolution_order_returns_a_copy():
     with pytest.raises(TypeError):
         get_resolution_order(real=True)  # type: ignore[call-arg]

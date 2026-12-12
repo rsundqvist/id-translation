@@ -515,6 +515,16 @@ class _NoInitCache(CacheAccess[str, int]):
 
 
 class TestCacheAccessParent:
+    def test_message_names_the_class_not_its_func(self):
+        """``tname()`` follows a ``func`` attribute, even on a type."""
+
+        class FuncCache(_NoInitCache):
+            def func(self) -> None:
+                pass
+
+        with pytest.raises(RuntimeError, match=r"^FuncCache has no parent fetcher yet\."):
+            _ = FuncCache().parent
+
     def test_without_super_init(self):
         cache = _NoInitCache()
         with pytest.raises(RuntimeError, match="has no parent fetcher yet"):

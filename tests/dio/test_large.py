@@ -1,8 +1,3 @@
-"""Test large dataset optimizations.
-
-Currently, only Pandas has them.
-"""
-
 from typing import ClassVar
 from uuid import UUID
 

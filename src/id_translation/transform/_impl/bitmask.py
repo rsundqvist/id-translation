@@ -1,5 +1,3 @@
-"""Transformations for translating bitmask fields."""
-
 import typing as _t
 from collections import abc as _abc
 from typing import TypeAlias

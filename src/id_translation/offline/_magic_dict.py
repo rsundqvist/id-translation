@@ -163,7 +163,6 @@ class MagicDict(MutableMapping[IdType, str]):
         return self.default_value.format(key) if value is None else value
 
     def __contains__(self, key: Any) -> bool:
-        """Always returns ``True``."""
         return True  # We can always render something with default_value.
 
     def _on_read(self, key: IdType) -> IdType:

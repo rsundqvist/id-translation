@@ -1,5 +1,3 @@
-"""Utilities for emitting warnings with accurate stack levels."""
-
 from id_translation import logging as _logging
 from id_translation.exceptions import TranslationWarning as _TranslationWarning
 
@@ -27,7 +25,6 @@ def emit_warning(
     category: type[Warning] = _TranslationWarning,
     logged: bool = False,
 ) -> None:
-    """Emit warning with automatic stack level."""
     if logged and not _logging.EMIT_LOGGED_WARNINGS:
         return
 

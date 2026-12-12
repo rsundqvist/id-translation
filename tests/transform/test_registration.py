@@ -1,5 +1,3 @@
-"""Tests for transformers owned by the ``Translator``; see ``Translator.register_transformer``."""
-
 import gc
 import logging
 import pickle
@@ -39,15 +37,11 @@ class _RaisingFetcher(MemoryFetcher[str, int]):
 
 
 class _EmptyFetcher(MemoryFetcher[str, int]):
-    """Reports no sources, so it is known to serve none."""
-
     def _initialize_sources(self, task_id: int) -> dict[str, list[str]]:  # noqa: ARG002
         return {}
 
 
 class _RaisingProvider(MemoryFetcher[str, int]):
-    """Discovers its sources fine, then fails when asked to provide a transformer for one of them."""
-
     recovered = False
 
     def get_transformer(self, source: str) -> Transformer[int] | None:

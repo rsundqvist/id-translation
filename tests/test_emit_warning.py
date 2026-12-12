@@ -1,6 +1,4 @@
-"""Tests for `id_translation._utils.emit_warning`.
-
-`add_skip_file_prefix` is public API aimed at adopters of the sibling `id-translation-project` cookiecutter
+"""`add_skip_file_prefix` is public API aimed at adopters of the sibling `id-translation-project` cookiecutter
 template (internal libraries built on top of it register their own package directory so that warnings raised
 through their wrappers are attributed to the *caller's* code, not the wrapper itself).
 """

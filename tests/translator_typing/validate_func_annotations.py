@@ -88,8 +88,6 @@ def _format_error(key: str, actual: Any, expected: Any, func_name: str | None = 
 
 
 class MultipleValidationError(Exception):
-    """Raised by :func:`validate_func_annotations`."""
-
     def __init__(self, func_name: str, errors: list[_ErrorTuple]) -> None:
         super().__init__(func_name, len(errors))
 
@@ -101,8 +99,6 @@ class MultipleValidationError(Exception):
 
 
 class ValidationError(Exception):
-    """Raised by :func:`validate_func_annotations`."""
-
     def __init__(self, err: _ErrorTuple, func_name: str) -> None:
         super().__init__(*err, func_name)
 

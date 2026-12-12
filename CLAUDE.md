@@ -96,9 +96,18 @@ Ruff enforces the mechanical rules (Google docstrings, PEP 604 unions, import or
     name the type.
   - Section order: summary, Args, Returns, Raises, Notes, See Also, Examples. Notes take at most two lines; the thread
     note is one (`🧵 Thread safe.` or `🧵 Not thread safe.`, plus the link).
-- **Wrapped signatures:** a `def` that doesn't fit one line gets one parameter per line plus a trailing comma, never
-  several parameters on one indented line. Ruff can't enforce it. Explode wrapped signatures in code you write, and in
-  existing code a commit already edits; no sweeps.
+- **Wrapped signatures and calls:** a `def` or call that doesn't fit one line gets one parameter or argument per line
+  plus a trailing comma, never several on one indented line. Ruff can't enforce it: without the trailing comma, `ruff
+  format` packs them. Explode them in code you write, and in existing code a commit already edits; no sweeps.
+- **`isinstance()` takes a tuple**, never an `X | Y` union, and so does `issubclass()`: a union is rebuilt on every
+  call, which costs several times the check on 3.14. Ruff can't enforce it.
+- **Name a user object by its type** with `_utils.type_name(x)` (`include_module=False` for the short name), never
+  `tname()`: it follows a `func` attribute, even on a type, which may run user code or return the wrong name. To name a
+  class itself, call `tname(cls, attrs=None)`.
+- **Private docstrings** (any the API docs do not render: `_` names, unexported classes, tests) must save the reader
+  significant effort over the code: a non-obvious why, an invariant, a lock or ordering rule, the bug a test guards
+  against. Leave one out rather than restate the name, signature or body. Ruff requires docstrings only on public
+  names, including `__call__` in a public module.
 - **Log extras must be JSON-serializable** (enforced by test fixtures; use `sorted()` or `list()` to convert sets).
 - **Types per module:** each subpackage has its own `types.py` and `exceptions.py` — put new ones there.
 - **Exception constructors** take `(msg, *, <data>, hints=())` with every data argument optional; a required one
@@ -110,6 +119,8 @@ Ruff enforces the mechanical rules (Google docstrings, PEP 604 unions, import or
 - **Group by area of concern:** one commit per concern; keep unrelated changes apart.
 - **Refine with `fixup!`, don't rewrite:** when a later change reworks an earlier commit, record it
   as a `fixup!` commit (`git commit --fixup=<sha>`) instead of amending the original.
+- **Fixups over sweeps:** a change that spans code from many commits goes in as `fixup!`s of the commits that own each
+  part; a standalone sweep commit holds only what no unmerged commit owns.
 - **Never rebase on your own:** don't run the autosquash — the unsquashed history is useful during
   development. Rebase only when explicitly instructed.
 - **Isolate disposable notes:** keep scratch/working notes (e.g. an `adoption-notes/` folder or `claude-todos.txt` file)

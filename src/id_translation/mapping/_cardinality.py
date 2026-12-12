@@ -82,7 +82,6 @@ class Cardinality(Enum):
         return self in {Cardinality.OneToOne, Cardinality.ManyToMany}
 
     def __ge__(self, other: Self) -> bool:
-        """Equivalent to :meth:`set.issuperset`."""
         return _is_superset(self, other)
 
     def __lt__(self, other: Self) -> bool:

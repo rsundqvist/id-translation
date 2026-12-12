@@ -1,6 +1,3 @@
-"""Tests for fetcher-provided transformers; see ``Fetcher.get_transformer``."""
-
-import threading
 import warnings
 from collections import Counter
 from collections.abc import Mapping, Sequence
@@ -23,8 +20,6 @@ TWO_SOURCES = {
 
 
 class ProvidingFetcher(MemoryFetcher[str, int]):
-    """MemoryFetcher which provides transformers for its sources, recording every query."""
-
     def __init__(self, data: Mapping[str, Any], provide: Mapping[str, Any] | None = None, **kwargs: Any) -> None:
         super().__init__(data, **kwargs)
         self.provide = dict(provide or {})
@@ -33,21 +28,6 @@ class ProvidingFetcher(MemoryFetcher[str, int]):
     def get_transformer(self, source: str) -> Transformer[int] | Sequence[Transformer[int]] | None:
         self.queries.append(source)
         return self.provide.get(source)
-
-
-class Locked(Marker):
-    """Not picklable and not deep-copyable; only reached while copying state."""
-
-    def __init__(self) -> None:
-        super().__init__("locked")
-        self.lock = threading.Lock()
-
-
-class LockedProvider(MemoryFetcher[str, int]):
-    """Provides an unpicklable transformer, but is picklable itself: the answer is built on demand."""
-
-    def get_transformer(self, source: str) -> Transformer[int] | None:
-        return Locked() if source == "bitmasks" else None
 
 
 def test_default_is_none():

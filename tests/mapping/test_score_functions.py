@@ -17,7 +17,6 @@ WORDS = Path(__file__).parent.joinpath("words.txt").read_text().splitlines()
     ],
 )
 def test_stable(func, dtype):
-    """Score function should respect input order."""
     candidates = make(12, dtype)
     values = make(6, dtype)
 

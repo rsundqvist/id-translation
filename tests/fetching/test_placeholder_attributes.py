@@ -81,7 +81,6 @@ def test_alias(df, translator):
 
 
 def test_alias_before_actual_merges_attributes(df, translator):
-    """ai/codex: Found by AI review."""
     translator = translator.copy(fmt="{alias.capital.code}: {obj.language.code}")
 
     assert translator.translate(df[["Country"]]).to_numpy().tolist() == [

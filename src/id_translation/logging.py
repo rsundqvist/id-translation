@@ -82,7 +82,7 @@ def enable_verbose_debug_messages(
         >>> undo()
 
     Notes:
-        🧵 This method is not thread safe. See :ref:`thread-safety` for details.
+        🧵 Not thread safe. See :ref:`thread-safety` for details.
 
         Custom handlers emit to standard out.
     """
@@ -132,7 +132,6 @@ def enable_verbose_debug_messages(
         LOGGER.propagate = False  # Prevent duplicate output.
 
     def undo() -> None:
-        """Restore original state."""
         global ENABLE_VERBOSE_LOGGING  # noqa: PLW0603
         global EMIT_LOGGED_WARNINGS  # noqa: PLW0603
 

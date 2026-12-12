@@ -79,9 +79,9 @@ def _to_json_key(key: _Any) -> str | int | float | None:
         return object.__repr__(key)
 
 
-def type_name(obj: _Any) -> str:
-    """Return the public name of the type of `obj`, e.g. ``'polars.DataFrame'``, without inspecting `obj` itself."""
-    return _tname(type(obj), include_module=True)
+def type_name(obj: _Any, *, include_module: bool = True) -> str:
+    """Name the type of `obj`, e.g. ``'polars.DataFrame'``, without inspecting `obj` or following a ``func`` of its type."""
+    return _tname(type(obj), attrs=None, include_module=include_module)
 
 
 def __getattr__(name: str) -> _Any:

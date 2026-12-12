@@ -1,5 +1,3 @@
-"""Test indexing in Format."""
-
 import pytest
 
 from id_translation import Translator
