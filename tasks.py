@@ -35,9 +35,9 @@ PYTHON_TARGETS = [
 PYTHON_TARGETS_STR = " ".join([str(p) for p in PYTHON_TARGETS])
 
 
-def _run(c: Context, command: str, env: dict[str, str] | None = None) -> Result | None:
+def _run(c: Context, command: str, env: dict[str, str] | None = None, *, warn: bool = False) -> Result | None:
     print(f"Command: {command}")
-    return c.run(command, pty=platform.system() != "Windows", env=env)
+    return c.run(command, pty=platform.system() != "Windows", env=env, warn=warn)
 
 
 @task
@@ -110,8 +110,17 @@ def spelling(c: Context) -> None:
     _run(c, f"uv run codespell {PYTHON_TARGETS_STR}")
 
 
-@task(help={"upgrade": "Upgrade vulnerable packages in uv.lock before auditing. Default: on, except in CI."})
-def audit(c: Context, upgrade: bool = not os.environ.get("CI")) -> None:
+@task(
+    help={
+        "upgrade": "Upgrade vulnerable packages in uv.lock before auditing. Default: on, except in CI.",
+        "strict": "Fail on findings. Default: on, except in CI, where findings are a warning annotation instead.",
+    },
+)
+def audit(
+    c: Context,
+    upgrade: bool = not os.environ.get("CI"),
+    strict: bool = not os.environ.get("CI"),
+) -> None:
     """Audit dependencies for known vulnerabilities, except the local-dev groups (which are still upgraded)."""
     audit_options = [
         "--preview-features audit-command,json-output",
@@ -137,7 +146,10 @@ def audit(c: Context, upgrade: bool = not os.environ.get("CI")) -> None:
     )
 
     command = f"uv audit {' '.join(audit_options)}"
-    _run(c, command)
+    audit_result = _run(c, command, warn=not strict)
+    if audit_result is not None and audit_result.failed:
+        # A new advisory should not block unrelated changes; the annotation keeps it visible on the run.
+        print(f"::warning title=uv audit::Exit code {audit_result.exited}; see the audit step output.")
 
 
 @task(pre=[call(audit, upgrade=False), call(flake8, check=True), call(format_, check=True), spelling])  # type: ignore[arg-type]
