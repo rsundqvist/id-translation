@@ -92,7 +92,7 @@ from id_translation import Translator
 
 
 def create() -> Translator[str, str, int]:
-    cache_access = MyCacheAccess(root="./cache/", ttl=3600)
+    cache_access = MyCacheAccess[str, int](root="./cache/", ttl=3600)
     fetcher = MemoryFetcher(
         data={"people": {1904: "Fred"}},
         cache_access=cache_access,

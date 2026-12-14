@@ -1,0 +1,8 @@
+Cache at path='cache/people.ftr' does not exist.
+Refuse caching of source='people' since FetchInstruction.fetch_all=False.
+person= 1904:Fred
+Cache at path='cache/people.ftr' does not exist.
+Store cache at path='cache/people.ftr'.
+person= 1904:Fred
+Load cache (age=0 <= 3600=ttl) at path='cache/people.ftr'.
+person= 1904:Fred

@@ -211,7 +211,7 @@ class MyOrmFetcher(AbstractFetcher[str, IdType]):
             raise ValueError("empty registry")
 
         rv = {}
-        for mapper in mappers:
+        for mapper in sorted(mappers, key=lambda m: m.entity.__name__):  # A set.
             model = mapper.entity
             if suggest_id_column(model) is not None:
                 if model.__name__ in rv:

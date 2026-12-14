@@ -28,9 +28,9 @@ The query above will tell us who rented what and when, and from whom.
    :start-at: # Download data to translate
    :end-at: print
 
-.. csv-table:: Randomly sampled rows from the query. The first column is the record index in the query.
-   :file: expected.csv
-   :header-rows: 1
+.. literalinclude:: output.txt
+   :caption: Randomly sampled rows from the query. The first column is the record index in the query.
+   :end-before: Translator(
 
 Configuration files
 -------------------
@@ -49,16 +49,10 @@ To create a ``Translator``, pass the configuration files to :meth:`.Translator.f
    :start-at: # Create a Translator
    :end-at: print
 
-.. code-block::
+.. literalinclude:: output.txt
    :caption: String representation of the ``Translator``.
-
-   Translator(online=True: fetcher=MultiFetcher(max_workers=2, fetchers=[
-     MemoryFetcher(sources=['category'])
-     SqlFetcher(
-       Engine(postgresql+pg8000://postgres:***@localhost:5002/sakila),
-       blacklist={'category', 'store', 'inventory', 'rental', 'payment'}
-     )
-   ]))
+   :start-at: Translator(
+   :end-at: ]))
 
 Translating
 -----------
@@ -68,15 +62,10 @@ Date columns should not be translated, so let's make sure.
    :start-at: translator.map
    :lines: 1
 
-.. code-block::
+.. literalinclude:: output.txt
    :caption: Output of :meth:`.Translator.map`.
-
-   {
-       'customer_id': 'customer',
-       'film_id': 'film',
-       'category_id': 'category',
-       'staff_id': 'staff',
-   }
+   :start-at: {'customer_id'
+   :end-at: 'staff'}
 
 All that's left now is to translate the data.
 
@@ -84,9 +73,9 @@ All that's left now is to translate the data.
    :start-at: translator.translate
    :end-at: print
 
-.. csv-table:: Translated data.
-   :file: translated.csv
-   :header-rows: 1
+.. literalinclude:: output.txt
+   :caption: Translated data.
+   :start-after: {'customer_id'
 
 .. _DVD Rental Sample Database:
     https://neon.com/postgresql/postgresql-getting-started/postgresql-sample-database/

@@ -17,7 +17,7 @@ from sqlalchemy import create_engine
 enable_verbose_debug_messages(style="rainbow")
 
 orm_fetcher = MyOrmFetcher(
-    engine=create_engine("postgresql://postgres:Sofia123!@localhost:5002/sakila"),
+    engine=create_engine("postgresql+pg8000://postgres:Sofia123!@localhost:5002/sakila"),
     models=MyOrmFetcher.from_base_model(SakilaBase),
     preload_attributes=True,
     mapper=Mapper(
@@ -26,7 +26,7 @@ orm_fetcher = MyOrmFetcher(
     ),
 )
 translator = Translator(orm_fetcher)
-print(translator.fetcher)
+print(translator.initialize_sources().fetcher)
 
 print("Rental=[20, 19]:")
 for result in translator.translate(

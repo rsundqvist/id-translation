@@ -24,6 +24,7 @@ SOURCE_DIR = ROOT_DIR.joinpath("src/id_translation")
 TEST_DIR = ROOT_DIR.joinpath("tests")
 NOXFILE = ROOT_DIR.joinpath("noxfile.py")
 TASKS = ROOT_DIR.joinpath("tasks.py")
+CACHING_EXAMPLES = ROOT_DIR.joinpath("docs/documentation/examples/caching")  # Strict-clean; the ORM ones are not.
 NOTEBOOK_DIR = ROOT_DIR.joinpath("notebooks")
 PYTHON_TARGETS = [
     SOURCE_DIR,
@@ -160,7 +161,7 @@ def lint(_: Context) -> None:
 @task
 def mypy(c: Context) -> None:
     """Run mypy."""
-    _run(c, f"uv run mypy {SOURCE_DIR} {TEST_DIR} {NOXFILE} {TASKS}")
+    _run(c, f"uv run mypy {SOURCE_DIR} {TEST_DIR} {NOXFILE} {TASKS} {CACHING_EXAMPLES}")
 
 
 @task(help={"path": "Run only the tests under this path, instead of all tests and the doctests in src."})

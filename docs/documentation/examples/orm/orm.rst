@@ -53,9 +53,8 @@ Creating a :class:`~id_translation.Translator` for the :ref:`dvdrental`.
 
 The ``MyOrmFetcher.from_base_model()`` utility method was used to derive suitable model classes.
 
-.. code-block::
-
-   MyOrmFetcher(sources=['Actor', 'Inventory', 'Film', 'Customer', 'Staff', 'Rental'])
+.. literalinclude:: output.txt
+   :end-at: MyOrmFetcher(
 
 Click :download:`here <dvdrental_models.py>` for ORM models.
 
@@ -66,18 +65,11 @@ Let's use a few overly-complicated :class:`~id_translation.offline.Format` specs
 
 .. literalinclude:: main.py
    :caption: Translating ``Rental`` and ``Actor`` IDs.
-   :start-at: print
+   :start-at: print("Rental
 
 Output.
 
-.. code-block::
-
-   Rental=[20, 19]:
-   * Jon rented SCISSORHANDS SLUMS (2006) to ROBERTA on 2005-05-25.
-   * Mike rented HOLLOW JEOPARDY (2006) to RONNIE on 2005-05-25.
-
-   Actor=[5, 11]:
-   * 5: JOHNNY LOLLOBRIGIDA (first film='AMADEUS HOLY')
-   * 11: ZERO CAGE (first film='CANYON STOCK')
+.. literalinclude:: output.txt
+   :start-after: MyOrmFetcher(
 
 This concludes the example. Click :download:`here <orm.zip>` to download the complete example.

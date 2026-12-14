@@ -37,7 +37,10 @@ class Actor(SakilaBase):
     last_name: Mapped[str] = mapped_column(String(45))
 
     films: Mapped[list["Film"]] = relationship(
-        viewonly=True, secondary=FilmActor.__table__, repr=False
+        viewonly=True,
+        secondary=FilmActor.__table__,
+        order_by="Film.film_id",
+        repr=False,
     )
 
 

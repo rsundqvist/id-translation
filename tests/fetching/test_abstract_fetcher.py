@@ -622,6 +622,7 @@ def test_on_disk_cache_example_rejects_data_without_a_requested_placeholder(tmp_
     assert spec is not None and spec.loader is not None
     on_disk = importlib.util.module_from_spec(spec)
     monkeypatch.setattr("builtins.print", lambda *_, **__: None)
+    monkeypatch.chdir(tmp_path)  # The script writes ./cache/.
     spec.loader.exec_module(on_disk)
 
     data = {"people": {"id": [1904], "name": ["Fred"], "email": ["fred@x"]}}

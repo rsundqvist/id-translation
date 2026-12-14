@@ -1,0 +1,7 @@
+MyOrmFetcher(sources=['Actor', 'Customer', 'Film', 'Inventory', 'Rental', 'Staff'])
+Rental=[20, 19]:
+* Jon rented SCISSORHANDS SLUMS (2006) to ROBERTA on 2005-05-25.
+* Mike rented HOLLOW JEOPARDY (2006) to RONNIE on 2005-05-25.
+Actor=[5, 11]:
+* 5: JOHNNY LOLLOBRIGIDA (first film='AMADEUS HOLY')
+* 11: ZERO CAGE (first film='CANYON STOCK')

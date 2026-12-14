@@ -41,7 +41,7 @@ from id_translation.types import IdType, SourceType
 class _SourceCache:
     placeholders: PlaceholdersTuple
     aliases: dict[str, str]
-    rows: dict  # id -> (stored_at, row)
+    rows: dict[object, tuple[float, tuple[object, ...]]]  # id -> (stored_at, row)
 
 
 class InMemoryCacheAccess(CacheAccess[SourceType, IdType]):
@@ -123,7 +123,7 @@ from id_translation.fetching import MemoryFetcher
 
 
 def create(ttl: float = 3600) -> Translator[str, str, int]:
-    cache_access = InMemoryCacheAccess(ttl=ttl)
+    cache_access = InMemoryCacheAccess[str, int](ttl=ttl)
     fetcher = MemoryFetcher(
         data={"people": {1904: "Fred", 1999: "Sofia"}},
         cache_access=cache_access,

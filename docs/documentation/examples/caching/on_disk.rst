@@ -36,7 +36,7 @@ We can now start implementing the abstract methods in :class:`.CacheAccess`. We'
 **Requirement 1**: If :attr:`.FetchInstruction.fetch_all` is ``False``, data should not be stored.
 
 Otherwise, we use source as the file name and we convert the translations to a :class:`~.pandas.DataFrame` using
-:meth:`.PlaceholderTranslations.to_pandas`. **Requirement 2**: The frame is witten to disk using
+:meth:`.PlaceholderTranslations.to_pandas`. **Requirement 2**: The frame is written to disk using
 :meth:`pandas.DataFrame.to_feather`.
 
 We're now ready to implement :meth:`.CacheAccess.load`, which will read, verify, and convert the stored data.
@@ -106,12 +106,9 @@ We'll use the ``create()`` function defined above to initialize new :class:`.Tra
 Initial creation. Data is retrieved from the source. There's only one ID in the fetcher, but the cache implementation
 doesn't know that. It refuses to store the data as per **Requirement 1**.
 
-.. code-block::
+.. literalinclude:: output.txt
    :caption: Output
-
-   Cache at path='cache/people.ftr' does not exist.
-   Refuse caching of source='people' since FetchInstruction.fetch_all=False.
-   person= 1904:Fred
+   :end-at: person=
 
 Using :meth:`.Translator.go_offline` without any explicit IDs will call :class:`~id_translation.fetching.Fetcher.fetch_all`.
 
@@ -123,12 +120,10 @@ Using :meth:`.Translator.go_offline` without any explicit IDs will call :class:`
 
 When going offline, the ``Translator`` will store translation data in-memory as a :class:`.TranslationMap`.
 
-.. code-block::
+.. literalinclude:: output.txt
    :caption: Output
-
-   Cache at path='cache/people.ftr' does not exist.
-   Store cache at path='cache/people.ftr'.
-   person= 1904:Fred
+   :start-after: person=
+   :end-before: Load cache
 
 By definition, a translator that is offline does not have a fetcher attached. The effects of this can be seen above: The
 cache was updated, but it wasn't loaded again for the :meth:`~.Translator.translate` call. There is no way to reconnect
@@ -144,10 +139,8 @@ Of course, deleting the ``MyCacheAccess`` instance doesn't remove the files on d
 If we create a new ``Translator`` and use it right away (or within `ttl = 3600 seconds = 1 hour`), the cached data will
 be used.
 
-.. code-block::
-   :caption: output
-
-   Load cache (age=0 <= 3600=ttl) at path='cache/people.ftr'.
-   person= 1904:Fred
+.. literalinclude:: output.txt
+   :caption: Output
+   :start-at: Load cache
 
 This concludes the example. Click :download:`here <on_disk.py>` to download the full script.

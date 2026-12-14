@@ -41,7 +41,7 @@ url = CONNECTION_STRING.format(password=PASSWORD)
 with sqlalchemy.create_engine(url).connect() as con:
     df = pandas.read_sql(Path("query.sql").read_text(), con)
 
-sample = df.sample(10)
+sample = df.sample(10, random_state=5)
 print(sample)
 
 # Create a Translator
@@ -53,7 +53,7 @@ translator = Translator.from_config(
     "translation.toml",
     extra_fetchers=["sql-fetcher.toml"],
 )
-print(translator)
+print(translator.initialize_sources())
 
 print(translator.map(df))
 
