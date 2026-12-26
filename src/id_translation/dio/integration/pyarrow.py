@@ -26,8 +26,8 @@ class ArrowIO(_dio.DataStructureIO[ArrowT, str, _tt.SourceType, _tt.IdType]):
     :meth:`~id_translation.dio.DataStructureIO.register` to use it.
 
     Args:
-        missing_as_nan: If set, unknown IDs will be ``null``. If ``False``, placeholders such as ``'<Failed: id=-1>'``
-            will be used instead.
+        missing_as_nan: If ``True``, unknown IDs become ``null``. If ``False``, placeholders such as
+            ``'<Failed: id=-1>'`` are used instead.
     """
 
     def __init__(

@@ -76,9 +76,7 @@ class UnmappedExplicitNamesError(UnmappedValuesError):
 
 
 class ScoringDisabledError(MappingError):
-    """Indicates that the scoring logic has been disabled.
-
-    Raised by :func:`score_functions.disabled <id_translation.mapping.score_functions.disabled>`.
+    """Raised by :func:`score_functions.disabled <id_translation.mapping.score_functions.disabled>`.
 
     Args:
         msg: The error message.

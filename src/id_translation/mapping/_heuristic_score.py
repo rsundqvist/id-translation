@@ -15,31 +15,28 @@ from .types import CandidateType, ContextType, HeuristicsTypes, ScoreFunction, V
 class HeuristicScore(Generic[ValueType, CandidateType, ContextType]):
     """Callable wrapper for computing heuristic scores.
 
-    Instances are callable. Signature is given by :attr:`~id_translation.mapping.types.ScoreFunction`.
+    Instances have the :attr:`~id_translation.mapping.types.ScoreFunction` signature.
 
     Short-circuiting:
-        A mechanism for forced matching. Score is set to `+∞` for short-circuited candidates, and `-∞` for the rest. No
-        further matching will be performed after this point, so ensure that all desired candidates are returned by
-        chosen filters.
+        Forced matching: short-circuited candidates score `+∞` and the rest `-∞`, and no further heuristics run.
 
     Procedure:
-        1. Scores are computed by `score_function`, then all `heuristics` are applied.
-        2. If no ``short-circuiting`` is triggered in step 1, yield max score for each candidate.
+        1. `score_function` scores the inputs, then the `heuristics` are applied in order.
+        2. Unless short-circuited, yield the max score for each candidate.
 
     Args:
         score_function: A :attr:`~id_translation.mapping.types.ScoreFunction` to wrap.
-        heuristics: Iterable of heuristics or tuples ``(heuristic, kwargs)`` to apply to the ``(value, candidates)``
-            inputs of `score_function`.
+        heuristics: Heuristics or tuples ``(heuristic, kwargs)`` to apply to the ``(value, candidates)`` inputs of
+            `score_function`.
 
     Heuristic types:
-        * An :const:`~id_translation.mapping.types.AliasFunction`, which accepts and returns a tuple
-          (value, candidates) to be evaluated.
-        * A :const:`~id_translation.mapping.types.FilterFunction`, which accepts a tuple (value, candidates) and
-          returns a subset of `candidates`. If any candidates are returned, ``short-circuiting`` is triggered.
+        * An :const:`~id_translation.mapping.types.AliasFunction`, which returns a modified
+          ``(value, candidates)`` to score.
+        * A :const:`~id_translation.mapping.types.FilterFunction`, which returns a subset of `candidates`.
+          A non-empty subset short-circuits.
 
     Notes:
-        * Heuristic function input order = application order.
-        * You may add ``mutate=True`` to the heuristics kwargs to forward to the modifications made by that function.
+        ``mutate=True`` in an alias function's kwargs forwards its modified inputs to the heuristics after it.
     """
 
     def __init__(

@@ -7,8 +7,7 @@ _USER_PREFIXES: set[str] = set()
 def add_skip_file_prefix(path: str) -> None:
     """Add a path to skip in warnings.
 
-    Useful e.g. for internal libraries that are based on the https://github.com/rsundqvist/id-translation-project/
-    template.
+    Useful for internal libraries based on the https://github.com/rsundqvist/id-translation-project/ template.
 
     Args:
         path: Path to add.

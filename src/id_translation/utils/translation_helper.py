@@ -20,8 +20,7 @@ Examples:
 
     **Initialization**
 
-    Typically, you'd use something like a :meth:`id_translation.Translator.from_config` callback with suitable
-    arguments. Dummy translations are used here.
+    A :meth:`id_translation.Translator.from_config` callback is typical; dummy translations are used here.
 
     >>> from id_translation import Translator
     >>> helper = TranslationHelper[str, str, int](
@@ -35,16 +34,13 @@ Examples:
         names='name',
     )
 
-    The `user_params_name='translate'` argument is not printed because it's the default.
+    The default ``user_params_name='translate'`` is not printed.
 
     **Function definition**
 
-    Arguments provided when the helper is initialized are fixed. An exception is raised if fixed arguments overlap
-    either with `user_kwargs`, or with the defaults provided as keyword-arguments to
-    :meth:`~id_translation.utils.translation_helper.TranslationHelper.apply`.
-
-    In the example below, ``names="name"`` is a fixed argument (see the snippet above) and ``fmt="{id}:{name}"`` is a
-    default argument.
+    Arguments given at initialization are fixed; a `user_params` or
+    :meth:`~id_translation.utils.translation_helper.TranslationHelper.apply` default that overlaps them raises. Below,
+    ``names="name"`` is fixed and ``fmt="{id}:{name}"`` is a default.
 
     >>> def example(
     ...     n: int,
@@ -61,10 +57,7 @@ Examples:
 
     .. note::
 
-       The `translatable` and `copy` arguments are always required (for :py:func:`@overload <typing.overload>` typing
-       reasons).
-
-    Let's take our new function for a spin.
+       `translatable` and `copy` are always required, for :py:func:`@overload <typing.overload>` typing.
 
     **Basic usage**
 
@@ -73,14 +66,12 @@ Examples:
     >>> example(1)
     ['0:name-of-0']
 
-    Translation may be disabled by passing ``False``, making the helper return immediately.
+    ``False`` disables translation; the helper returns immediately.
 
     >>> example(2, translate=False)
     [0, 1]
 
-    Note that the output type is ``list[int]``, rather than the expected ``list[str]``, in this case.
-
-    Aside from the obvious ``true | false`` behaviour, the helper may also act on the input type.
+    The output is then ``list[int]``, not the annotated ``list[str]``.
 
     **Argument forwarding**
 
@@ -94,22 +85,21 @@ Examples:
     >>> example(22, translate="{name} (binary={id:0b})")[-1]
     'name-of-21 (binary=10101)'
 
-    This is equivalent to passing ``translate={"fmt": "{name} (binary={id:0b})"}``, as we did above.
+    Equivalent to the dict form above.
 
     .. note::
 
        Users may not override the `fixed_params` of the helper instance.
 
-    The helper uses
     :meth:`TranslationHelper.convert_user_params <id_translation.utils.translation_helper.TranslationHelper.convert_user_params>`
-    internally, which may also be used to validate the configuration.
+    does this conversion, and may be used to validate configuration.
 
     **Documenting user arguments**
 
-    Initialized helpers provide methods creating
+    Helpers create
     :meth:`user_params <id_translation.utils.translation_helper.TranslationHelper.make_user_params_docstring>` and
-    :meth:`type error <id_translation.utils.translation_helper.TranslationHelper.make_type_error_docstring>` docstrings,
-    which may be used as part of the docstring of functions that use translation helpers.
+    :meth:`type error <id_translation.utils.translation_helper.TranslationHelper.make_type_error_docstring>` docstrings
+    for the functions that use them.
 
     >>> example.__doc__.format(  # doctest: +SKIP
     ...     translate=helper.make_user_params_docstring(),
@@ -161,15 +151,14 @@ class TranslationHelper(_t.Generic[_tt.NameType, _tt.SourceType, _tt.IdType]):
     Args:
         translator_or_factory: A callable ``() -> Translator``, or an initialized :class:`~id_translation.Translator`.
         user_params_name: Used for reporting errors.
-        **fixed_params: Fixed parameters for :meth:`Translator.translate <id_translation.Translator.translate>`. Attempting to override these in
-            :meth:`TranslationHelper.apply <id_translation.utils.translation_helper.TranslationHelper.apply>` will raise
-            an error.
+        **fixed_params: Fixed parameters for :meth:`Translator.translate <id_translation.Translator.translate>`.
+            Overriding them in :meth:`TranslationHelper.apply <id_translation.utils.translation_helper.TranslationHelper.apply>`
+            raises.
 
     Notes:
-        The https://github.com/rsundqvist/id-translation-project/ template includes functions such as
-        :func:`~big_corporation_inc.id_translation.get_singleton`, which are suitable
-        :class:`~id_translation.Translator` suppliers. See the
-        `Big Corporation Inc. <https://rsundqvist.github.io/id-translation-project/>`_ sample docs for more.
+        The https://github.com/rsundqvist/id-translation-project/ template provides suitable factories, such as
+        :func:`~big_corporation_inc.id_translation.get_singleton`; see the
+        `Big Corporation Inc. <https://rsundqvist.github.io/id-translation-project/>`_ sample docs.
 
     .. seealso:: The :ref:`Typing rules` and :ref:`Examples <translation-helper-examples>` sections.
     """
@@ -238,23 +227,18 @@ class TranslationHelper(_t.Generic[_tt.NameType, _tt.SourceType, _tt.IdType]):
             translatable: A data structure to translate.
             copy: If ``False``, translate in-place and return ``None``.
             user_params: {user_params}
-            **default_params: Default arguments for the ``translate`` method. May be overridden by `user_params`. If the
-                user passes any reserved or fixed keys, a :class:`TypeError` is raised.
+            **default_params: Defaults for ``translate``, which `user_params` may override.
 
         Returns:
-            ``None`` if ``copy=False`` (see :meth:`Translator.translate <id_translation.Translator.translate>`).
-            Otherwise a translated copy, or the original `translatable` if nothing is translated; see Notes.
+            ``None`` if ``copy=False``. Otherwise a translated copy,
+            or `translatable` itself if nothing is translated (see Notes).
 
         Raises:
             TypeError: If reserved or fixed keys are passed in the `user_params`.
 
         Notes:
-            Nothing is translated when `user_params` is ``False``, or when ``Translator.translate`` aborts: no name maps
-            to a source, or :envvar:`ID_TRANSLATION_DISABLED` is set. With ``copy=True``, the original `translatable` is
-            then returned instead of a copy. When ``Translator.translate`` aborts,
-            :meth:`~id_translation.utils.translation_helper.TranslationHelper.name_to_source` is still updated from the
-            ``Translator`` (see its Notes), unless that ``Translator`` has never translated. With `user_params`
-            ``False``, the ``Translator`` is not called and it is left unchanged.
+            Nothing is translated when `user_params` is ``False`` or ``Translator.translate`` aborts (no name maps to a
+            source, or :envvar:`ID_TRANSLATION_DISABLED` is set).
         """
         return self._apply(translatable, copy=copy, user_params=user_params, default_params=default_params)
 
@@ -280,12 +264,12 @@ class TranslationHelper(_t.Generic[_tt.NameType, _tt.SourceType, _tt.IdType]):
         return result
 
     def name_to_source(self) -> _tt.NameToSource[_tt.NameType, _tt.SourceType]:
-        """Return the name-to-source mapping of the latest :meth:`~id_translation.utils.translation_helper.TranslationHelper.apply`-call.
+        """Return the name-to-source mapping of the latest :meth:`~id_translation.utils.translation_helper.TranslationHelper.apply` call.
 
         Notes:
             🧵 Read from :meth:`Translator.translated_names() <id_translation.Translator.translated_names>` after each
-            ``apply()`` call, with the same limitation: if the ``Translator`` is shared, this may return the names of
-            another caller, also after a call that translated nothing. See :ref:`thread-safety` for details.
+            ``apply()`` call, with the same limitation: a shared ``Translator`` may return another caller's names, also
+            after a call that translated nothing. See :ref:`thread-safety` for details.
         """
         if self._translated_names is None:
             raise ValueError("No names have been translated using this TranslationHelper.")
@@ -319,10 +303,10 @@ class TranslationHelper(_t.Generic[_tt.NameType, _tt.SourceType, _tt.IdType]):
 
         Args:
             user_params: End-user parameters.
-            validate: If ``False``, skip the regular fixed parameter validation.
+            validate: If ``False``, skip fixed-parameter validation.
 
         Returns:
-            Valid :meth:`Translator.translate <id_translation.Translator.translate>` parameters
+            Valid :meth:`Translator.translate <id_translation.Translator.translate>` parameters.
         """
         if user_params is False:
             msg = f"Cannot convert {self._user_params_name}=False."
@@ -445,7 +429,7 @@ class TranslationHelper(_t.Generic[_tt.NameType, _tt.SourceType, _tt.IdType]):
         user_params_key: str | None = None,
         type_error_key: str = "type_error",
     ) -> dict[str, str]:
-        """Convenience method for creating multiple docstrings.
+        """Create both docstrings.
 
         Args:
             user_params_key: Key for

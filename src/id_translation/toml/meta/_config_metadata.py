@@ -24,27 +24,25 @@ if TYPE_CHECKING:
 
 
 class ConfigMetadata(BaseMetadata):
-    """Metadata pertaining to how a :class:`~id_translation.Translator` instance was initialized from TOML configuration.
+    """Metadata on how a :class:`~id_translation.Translator` was initialized from TOML configuration.
 
     Equivalence:
-        Configs are equivalent if and only if...
+        Configs are equivalent if and only if they have the same...
 
-        - They have the same top-level dependency versions, and
-        - Use the same fully qualified class name, and
-        - The main configuration is equal after parsing, and
-        - They have the same number of auxiliary (`"extra"`) fetcher configurations, and
-        - All auxiliary fetcher configurations are equal after parsing, and
-        - They have the same meta configuration (``metaconf.toml``).
+        - top-level dependency versions,
+        - fully qualified class name,
+        - main configuration after parsing, key order included,
+        - auxiliary (`"extra"`) fetcher configurations after parsing, in number, file order, content and key order, and
+        - meta configuration (``metaconf.toml``).
 
-    Environment variable changes may also make configurations non-equivalent if interpolations such as ``${VAR}`` are
-    present and :attr:`EnvConf.allow_interpolation <id_translation.toml.meta.EnvConf.allow_interpolation>` is set.
+    Environment variable changes also matter when interpolations such as ``${VAR}`` are present and
+    :attr:`EnvConf.allow_interpolation <id_translation.toml.meta.EnvConf.allow_interpolation>` is set.
 
     Args:
-        main: Absolute path and fingerprint of the main translation configuration."
-        extra_fetchers: Absolute path and fingerprint of configuration files for auxiliary fetchers.
-        clazz: String representation of the class type.
-        metaconf: A :class:`~id_translation.toml.meta.Metaconf` instance that determines, among other things, how other
-            config paths are processed.
+        main: Absolute path and fingerprint of the main translation configuration.
+        extra_fetchers: Absolute paths and fingerprints of the auxiliary fetcher configurations.
+        clazz: Fully qualified name of the :class:`~id_translation.Translator` class.
+        metaconf: The :class:`~id_translation.toml.meta.Metaconf` in effect.
         kwargs: Forwarded to base class.
     """
 

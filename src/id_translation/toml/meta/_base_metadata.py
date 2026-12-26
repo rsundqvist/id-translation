@@ -10,8 +10,8 @@ class BaseMetadata(ABC):
     """Base implementation for Metadata types.
 
     Args:
-        versions: Versions, e.g. ``{'python': '3.11.11'`, 'your-package': '1.0.0'}``.
-        created: The time at which the metadata was originally created.
+        versions: Versions, e.g. ``{'python': '3.11.11', 'your-package': '1.0.0'}``.
+        created: When the metadata was originally created. Converted to UTC with :py:meth:`datetime.datetime.astimezone`.
     """
 
     def __init__(
@@ -82,7 +82,7 @@ class BaseMetadata(ABC):
         return kwargs
 
     def to_json(self) -> str:
-        """Get a dict representation of this ``BaseMetadata``."""
+        """Get a JSON string representation of this ``BaseMetadata``."""
         kwargs = self.to_dict()
         return json.dumps(kwargs, indent=4)
 

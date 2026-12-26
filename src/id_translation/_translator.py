@@ -244,7 +244,7 @@ class Translator(Generic[NameType, SourceType, IdType], HasSources[SourceType]):
 
     @property
     def config_metadata(self) -> meta.ConfigMetadata:
-        """Return :func:`~id_translation.Translator.from_config` initialization :class:`metadata <id_translation.toml.meta.ConfigMetadata>`.
+        """Return the :class:`~id_translation.toml.meta.ConfigMetadata` of this instance.
 
         Raises:
             ValueError: If this instance was not created by :meth:`~id_translation.Translator.from_config`, or copied
@@ -813,11 +813,11 @@ class Translator(Generic[NameType, SourceType, IdType], HasSources[SourceType]):
         """Translate IDs to human-readable strings.
 
         Simplified process:
-            1. The :meth:`~id_translation.Translator.extract_names` method derives names of the `translatable` to translate (if needed).
-            2. The :meth:`~id_translation.Translator.map` method performs name-to-source mapping (see
-               :class:`~id_translation.mapping.DirectionalMapping`).
-            3. The :meth:`~id_translation.Translator.fetch` method extracts IDs to translate and retrieves data (see
-               :class:`~id_translation.offline.TranslationMap`).
+            1. The :meth:`~id_translation.Translator.extract_names` method derives the names to translate, if needed.
+            2. The :meth:`~id_translation.Translator.map` method performs name-to-source
+               mapping (see :class:`~id_translation.mapping.DirectionalMapping`).
+            3. The :meth:`~id_translation.Translator.fetch` method extracts IDs to translate and retrieves
+               data (see :class:`~id_translation.offline.TranslationMap`).
             4. Finally, the ``translate()`` method (i.e. this one) applies the translations and returns to the caller.
 
         See the :ref:`translation-primer` page for a detailed process description.
@@ -825,7 +825,7 @@ class Translator(Generic[NameType, SourceType, IdType], HasSources[SourceType]):
         Args:
             translatable: A data structure to translate.
             names: Explicit names to translate. Derive from `translatable` if ``None``. Alternatively, you may pass a
-                ``dict`` on the form ``{name_in_translatable: source_to_use}``.
+                ``dict`` on the form ``{name: source}``.
             ignore_names: Names **not** to translate, or a predicate ``(NameType) -> bool``.
             copy: If ``False``, translate in-place and return ``None``.
             override_function: A callable ``(name, sources, context) -> Source | None``, where `context` is always
@@ -834,10 +834,9 @@ class Translator(Generic[NameType, SourceType, IdType], HasSources[SourceType]):
                 Missing values (``NaN``, null) never count in ``pandas``, ``dask``, ``polars`` and ``pyarrow`` data;
                 in builtin collections and arrays, ``None`` and ``NaN`` count as ordinary IDs.
             reverse: If ``True``, perform translations back to IDs. Offline mode only.
-            fmt: A :class:`format string <id_translation.offline.Format>` such as **'{id}:{name}'** to use. Default is
-                :attr:`Translator.fmt <id_translation.Translator.fmt>`.
-            io_kwargs: Keyword arguments for the IO class (e.g.
-                :class:`~id_translation.dio.integration.pandas.PandasIO`).
+            fmt: A :class:`format string <id_translation.offline.Format>` such as **'{id}:{name}'** to use.
+                Default is :attr:`Translator.fmt <id_translation.Translator.fmt>`.
+            io_kwargs: Arguments for the IO class, e.g. :class:`~id_translation.dio.integration.pandas.PandasIO`.
 
         Returns:
             A translated copy of `translatable` if ``copy=True``, otherwise ``None``. When translation aborts (no
@@ -845,8 +844,8 @@ class Translator(Generic[NameType, SourceType, IdType], HasSources[SourceType]):
             instead of a copy.
 
         Examples:
-            Manual :ref:`name-to-source <name-to-source-mapping>` mapping with a temporary name-only
-            :class:`~id_translation.offline.Format`.
+            Manual :ref:`name-to-source <name-to-source-mapping>` mapping with a
+            temporary name-only :class:`~id_translation.offline.Format`.
 
             ..
                # Hidden setup code
@@ -861,22 +860,18 @@ class Translator(Generic[NameType, SourceType, IdType], HasSources[SourceType]):
         Raises:
             ~id_translation.dio.exceptions.UntranslatableTypeError: If ``type(translatable)`` cannot be translated.
             ~id_translation.exceptions.MissingNamesError: If `names` are not given and cannot be derived.
-            ~id_translation.exceptions.MissingNamesError: If `names` are given but missing from key-based data such as
-                a ``dict`` or ``DataFrame``.
-            ~id_translation.mapping.exceptions.UnmappedExplicitNamesError: If a required name fails to map to a source.
+            ~id_translation.exceptions.MissingNamesError: If `names` are given but missing from ``dict``-like data.
+            ~id_translation.mapping.exceptions.UnmappedExplicitNamesError: If an explicit name fails to map to a source.
             ~id_translation.mapping.exceptions.MappingError: If name-to-source mapping fails.
             ~id_translation.exceptions.MissingPlaceholderError: If a source lacks a placeholder that `fmt` requires.
             ValueError: If `max_fails` is not a valid fraction.
             ValueError: If ``reverse=True`` and several IDs of a source share a translation.
             ~id_translation.exceptions.TooManyFailedTranslationsError: If translation fails for over `max_fails` of IDs.
-            ~id_translation.exceptions.ConnectionStatusError: If ``reverse=True`` while the
-                :class:`~id_translation.Translator` is online.
-            ~id_translation.mapping.exceptions.UserMappingError: If `names` maps a name to an
-                unknown :attr:`source <id_translation.Translator.sources>`.
-            ~id_translation.mapping.exceptions.UserMappingError: If `override_function` returns an unknown
-                :attr:`source <id_translation.Translator.sources>` and ``mapper.on_unknown_user_override='raise'``.
-            ~id_translation.mapping.exceptions.BadOverrideError: If an override of the mapper maps a name to an
-                unknown :attr:`source <id_translation.Translator.sources>`.
+            ~id_translation.exceptions.ConnectionStatusError: If ``reverse=True`` while online.
+            ~id_translation.mapping.exceptions.UserMappingError: If `names` maps a name to an unknown source.
+            ~id_translation.mapping.exceptions.UserMappingError: If ``mapper.on_unknown_user_override='raise'`` and
+                `override_function` returns an unknown source.
+            ~id_translation.mapping.exceptions.BadOverrideError: If a mapper override maps a name to an unknown source.
 
         See Also:
             🔑 This is a key event method. See :ref:`key-events` for details.
@@ -980,14 +975,13 @@ class Translator(Generic[NameType, SourceType, IdType], HasSources[SourceType]):
         """Extract names in `translatable`.
 
         Perform name extraction. The `names` are the first input to the :meth:`~id_translation.Translator.map` method,
-        with the second being the :attr:`~id_translation.Translator.sources`. Does not call
-        :meth:`~id_translation.Translator.initialize_sources`.
+        with the second being the :attr:`~id_translation.Translator.sources`.
+        Does not call :meth:`~id_translation.Translator.initialize_sources`.
 
         Args:
             translatable: A data structure to map names for.
             ignore_names: Names **not** to translate, or a predicate ``(NameType) -> bool``.
-            io_kwargs: Keyword arguments for the IO class (e.g.
-                :class:`~id_translation.dio.integration.pandas.PandasIO`).
+            io_kwargs: Arguments for the IO class, e.g. :class:`~id_translation.dio.integration.pandas.PandasIO`.
             raising: If ``False`` (the default), return ``None`` instead of raising
                 :class:`~id_translation.exceptions.MissingNamesError` when name extraction fails.
 
@@ -1021,12 +1015,11 @@ class Translator(Generic[NameType, SourceType, IdType], HasSources[SourceType]):
         Args:
             translatable: A data structure to map names for.
             names: Explicit names to translate. Derive from `translatable` if ``None``. Alternatively, you may pass a
-                ``dict`` on the form ``{name_in_translatable: source_to_use}``.
+                ``dict`` on the form ``{name: source}``.
             ignore_names: Names **not** to translate, or a predicate ``(NameType) -> bool``.
             override_function: A callable ``(name, sources, context) -> Source | None``, where `context` is always
                 ``None``. See :meth:`Mapper.apply <id_translation.mapping.Mapper.apply>` for details.
-            io_kwargs: Keyword arguments for the IO class (e.g.
-                :class:`~id_translation.dio.integration.pandas.PandasIO`).
+            io_kwargs: Arguments for the IO class, e.g. :class:`~id_translation.dio.integration.pandas.PandasIO`.
 
         Returns:
             A mapping of names to translation sources.
@@ -1034,14 +1027,12 @@ class Translator(Generic[NameType, SourceType, IdType], HasSources[SourceType]):
         Raises:
             ~id_translation.dio.exceptions.UntranslatableTypeError: If ``type(translatable)`` cannot be translated.
             ~id_translation.exceptions.MissingNamesError: If `names` are not given and cannot be derived.
-            ~id_translation.mapping.exceptions.UnmappedExplicitNamesError: If a required name fails to map to a source.
+            ~id_translation.mapping.exceptions.UnmappedExplicitNamesError: If an explicit name fails to map to a source.
             ~id_translation.mapping.exceptions.MappingError: If name-to-source mapping fails.
-            ~id_translation.mapping.exceptions.UserMappingError: If `names` maps a name to an
-                unknown :attr:`source <id_translation.Translator.sources>`.
-            ~id_translation.mapping.exceptions.UserMappingError: If `override_function` returns an unknown
-                :attr:`source <id_translation.Translator.sources>` and ``mapper.on_unknown_user_override='raise'``.
-            ~id_translation.mapping.exceptions.BadOverrideError: If an override of the mapper maps a name to an
-                unknown :attr:`source <id_translation.Translator.sources>`.
+            ~id_translation.mapping.exceptions.UserMappingError: If `names` maps a name to an unknown source.
+            ~id_translation.mapping.exceptions.UserMappingError: If ``mapper.on_unknown_user_override='raise'`` and
+                `override_function` returns an unknown source.
+            ~id_translation.mapping.exceptions.BadOverrideError: If a mapper override maps a name to an unknown source.
 
         See Also:
             🔑 This is a key event method. See :ref:`key-events` for details.
@@ -1085,8 +1076,8 @@ class Translator(Generic[NameType, SourceType, IdType], HasSources[SourceType]):
     def sources(self) -> list[SourceType]:
         """A list of known source names.
 
-        Sources are determined either by the :attr:`~id_translation.Translator.fetcher` or the
-        :attr:`~id_translation.Translator.cache`.
+        Sources are determined either by the :attr:`~id_translation.Translator.fetcher`
+        or the :attr:`~id_translation.Translator.cache`.
         """
         if not self.online and self._cached_tmap is not None:
             # Not by way of `placeholders`: that property copies every per-source placeholder list.
@@ -1220,7 +1211,8 @@ class Translator(Generic[NameType, SourceType, IdType], HasSources[SourceType]):
 
         Args:
             translatable: Data from which IDs to fetch will be extracted. Fetch all IDs if ``None``.
-            names: Explicit names to translate. Derive from `translatable` if ``None``.
+            names: Explicit names to translate. Derive from `translatable` if ``None``. Alternatively, you may pass a
+                ``dict`` on the form ``{name: source}``.
             ignore_names: Names **not** to translate, or a predicate ``(NameType) -> bool``.
             override_function: A callable ``(name, sources, context) -> Source | None``, where `context` is always
                 ``None``. See :meth:`Mapper.apply <id_translation.mapping.Mapper.apply>` for details.
@@ -1231,33 +1223,30 @@ class Translator(Generic[NameType, SourceType, IdType], HasSources[SourceType]):
                 Default is :attr:`Translator.fmt <id_translation.Translator.fmt>`. The snapshot is only guaranteed to
                 hold the placeholders of `fmt`; add any that a later `translate()` needs as optional blocks, e.g.
                 ``'{id}:{name}[ {team}]'``.
-            io_kwargs: Keyword arguments for the IO class (e.g.
-                :class:`~id_translation.dio.integration.pandas.PandasIO`).
+            io_kwargs: Arguments for the IO class, e.g. :class:`~id_translation.dio.integration.pandas.PandasIO`.
             path: If given, serialize the :class:`~id_translation.Translator` to disk after retrieving data.
 
         Returns:
             Self, for chained assignment.
 
         Raises:
-            ~id_translation.exceptions.ConnectionStatusError: If already disconnected from the fetcher, i.e. not
-                :attr:`~id_translation.Translator.online`.
+            ~id_translation.exceptions.ConnectionStatusError: If not :attr:`~id_translation.Translator.online`.
             ~id_translation.fetching.exceptions.ForbiddenOperationError: If ``translatable=None`` and
                 :meth:`Fetcher.fetch_all <id_translation.fetching.Fetcher.fetch_all>` is disabled.
             ValueError: If `io_kwargs` or `max_fails` is given without `translatable`.
+            ValueError: If `max_fails` is not a valid fraction.
             ~id_translation.dio.exceptions.UntranslatableTypeError: If ``type(translatable)`` cannot be translated.
             ~id_translation.exceptions.MissingNamesError: If `names` are not given and cannot be derived.
-            ~id_translation.exceptions.MissingNamesError: If `names` are given but missing from key-based data such as
-                a ``dict`` or ``DataFrame``.
-            ~id_translation.mapping.exceptions.UnmappedExplicitNamesError: If a required name fails to map to a source.
+            ~id_translation.exceptions.MissingNamesError: If `names` are given but missing from ``dict``-like data.
+            ~id_translation.mapping.exceptions.UnmappedExplicitNamesError: If an explicit name fails to map to a source.
             ~id_translation.mapping.exceptions.MappingError: If name-to-source mapping fails.
             ~id_translation.exceptions.MissingPlaceholderError: If a source lacks a placeholder that `fmt` requires.
+                Without a `translatable`, the fetcher may skip such sources instead.
             ~id_translation.exceptions.TooManyFailedTranslationsError: If translation fails for over `max_fails` of IDs.
-            ~id_translation.mapping.exceptions.UserMappingError: If `names` maps a name to an
-                unknown :attr:`source <id_translation.Translator.sources>`.
-            ~id_translation.mapping.exceptions.UserMappingError: If `override_function` returns an unknown
-                :attr:`source <id_translation.Translator.sources>` and ``mapper.on_unknown_user_override='raise'``.
-            ~id_translation.mapping.exceptions.BadOverrideError: If an override of the mapper maps a name to an
-                unknown :attr:`source <id_translation.Translator.sources>`.
+            ~id_translation.mapping.exceptions.UserMappingError: If `names` maps a name to an unknown source.
+            ~id_translation.mapping.exceptions.UserMappingError: If ``mapper.on_unknown_user_override='raise'`` and
+                `override_function` returns an unknown source.
+            ~id_translation.mapping.exceptions.BadOverrideError: If a mapper override maps a name to an unknown source.
             ~id_translation.exceptions.NoSourcesError: If the snapshot would hold no sources, unless the ``Translator``
                 was accepted without any (`require_sources=False`). The ``Translator`` stays online.
 
@@ -1265,7 +1254,7 @@ class Translator(Generic[NameType, SourceType, IdType], HasSources[SourceType]):
             The transformers :ref:`settle <transformation-primer-settling>` against the snapshot, dropping those for
             sources outside it.
 
-            🧵 This method is not thread safe. See :ref:`thread-safety` for details.
+            🧵 Not thread safe. See :ref:`thread-safety` for details.
 
             The :class:`~id_translation.Translator` is guaranteed to be :func:`~rics.misc.serializable` once offline.
             Fetchers often aren't as they require things like database connections to function.
@@ -1389,7 +1378,7 @@ class Translator(Generic[NameType, SourceType, IdType], HasSources[SourceType]):
         Args:
             translatable: Data from which IDs to fetch will be extracted. Fetch all IDs if ``None``.
             names: Explicit names to translate. Derive from `translatable` if ``None``. Alternatively, you may pass a
-                ``dict`` on the form ``{name_in_translatable: source_to_use}``.
+                ``dict`` on the form ``{name: source}``.
             ignore_names: Names **not** to translate, or a predicate ``(NameType) -> bool``.
             override_function: A callable ``(name, sources, context) -> Source | None``, where `context` is always
                 ``None``. See :meth:`Mapper.apply <id_translation.mapping.Mapper.apply>` for details.
@@ -1404,25 +1393,23 @@ class Translator(Generic[NameType, SourceType, IdType], HasSources[SourceType]):
             A :class:`~id_translation.offline.TranslationMap`.
 
         Raises:
-            ~id_translation.exceptions.ConnectionStatusError: If disconnected from the fetcher, i.e. not
-                :attr:`~id_translation.Translator.online`.
+            ~id_translation.exceptions.ConnectionStatusError: If not :attr:`~id_translation.Translator.online`.
             ~id_translation.fetching.exceptions.ForbiddenOperationError: If ``translatable=None`` and
                 :meth:`Fetcher.fetch_all <id_translation.fetching.Fetcher.fetch_all>` is disabled.
             ValueError: If `io_kwargs` or `max_fails` is given without `translatable`.
+            ValueError: If `max_fails` is not a valid fraction.
             ~id_translation.dio.exceptions.UntranslatableTypeError: If ``type(translatable)`` cannot be translated.
             ~id_translation.exceptions.MissingNamesError: If `names` are not given and cannot be derived.
-            ~id_translation.exceptions.MissingNamesError: If `names` are given but missing from key-based data such as
-                a ``dict`` or ``DataFrame``.
-            ~id_translation.mapping.exceptions.UnmappedExplicitNamesError: If a required name fails to map to a source.
+            ~id_translation.exceptions.MissingNamesError: If `names` are given but missing from ``dict``-like data.
+            ~id_translation.mapping.exceptions.UnmappedExplicitNamesError: If an explicit name fails to map to a source.
             ~id_translation.mapping.exceptions.MappingError: If name-to-source mapping fails.
             ~id_translation.exceptions.MissingPlaceholderError: If a source lacks a placeholder that `fmt` requires.
+                Without a `translatable`, the fetcher may skip such sources instead.
             ~id_translation.exceptions.TooManyFailedTranslationsError: If translation fails for over `max_fails` of IDs.
-            ~id_translation.mapping.exceptions.UserMappingError: If `names` maps a name to an
-                unknown :attr:`source <id_translation.Translator.sources>`.
-            ~id_translation.mapping.exceptions.UserMappingError: If `override_function` returns an unknown
-                :attr:`source <id_translation.Translator.sources>` and ``mapper.on_unknown_user_override='raise'``.
-            ~id_translation.mapping.exceptions.BadOverrideError: If an override of the mapper maps a name to an
-                unknown :attr:`source <id_translation.Translator.sources>`.
+            ~id_translation.mapping.exceptions.UserMappingError: If `names` maps a name to an unknown source.
+            ~id_translation.mapping.exceptions.UserMappingError: If ``mapper.on_unknown_user_override='raise'`` and
+                `override_function` returns an unknown source.
+            ~id_translation.mapping.exceptions.BadOverrideError: If a mapper override maps a name to an unknown source.
 
         See Also:
             The first call runs :meth:`~id_translation.Translator.initialize_sources`; see it for what it raises.

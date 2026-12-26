@@ -32,48 +32,41 @@ class PandasIO(_dio.DataStructureIO[PandasT, _tt.NameType, _tt.SourceType, _tt.I
     """Optional IO implementation for ``pandas`` types.
 
     Args:
-        level: Column level to use as names when translating a ``DataFrame`` with ``MultiIndex`` columns. See
-            :meth:`pandas.MultiIndex.get_level_values` for details. Ignored otherwise.
-        missing_as_nan: If set, unknown IDs will be `NaN`. Grouping operations will
-            `typically drop <https://pandas.pydata.org/docs/dev/user_guide/groupby.html#na-group-handling>`_ `NaN`
-            values. If ``False``, placeholders such as ``'<Failed: id=-1>'`` will be used instead. Default is ``True``
-            if ``as_category=True``, ``False`` otherwise.
+        level: Column level to use as names with ``MultiIndex`` columns; see
+            :meth:`pandas.MultiIndex.get_level_values`. Ignored otherwise.
+        missing_as_nan: If ``True``, unknown IDs become `NaN`, which grouping operations
+            `typically drop <https://pandas.pydata.org/docs/dev/user_guide/groupby.html#na-group-handling>`_. If
+            ``False``, placeholders such as ``'<Failed: id=-1>'`` are used instead. Default is `as_category`.
         as_category: Set `dtype='category'` in the result. See :ref:`Categorical translation` for details.
-        ordered: Category sort order. Ignored unless ``as_category=True``. See :ref:`Categorical translation`.
+        ordered: Category sort order. Ignored unless ``as_category=True``.
         observed: Keep only categories present in the data. Ignored unless ``as_category=True``.
 
-    Missing IDs (``NaN``, ``NA``, ``NaT``) are pass-throughs: they are never fetched, and are not counted by
-    :meth:`translate(max_fails=...) <id_translation.Translator.translate>` verification. Missing values in nullable
-    dtypes stay missing in the result; plain ``float`` ``NaN`` is rendered like an unknown ID, but is still not
-    counted.
+    Missing IDs (``NaN``, ``NA``, ``NaT``) are pass-throughs: never fetched, and never counted by
+    :meth:`translate(max_fails=...) <id_translation.Translator.translate>`. In nullable dtypes they stay missing in the
+    result; a plain ``float`` ``NaN`` is rendered like an unknown ID.
 
     Categorical translation
     -----------------------
-    Setting ``as_category=True`` converts the resultant translations to a
-    `categorical <https://pandas.pydata.org/docs/user_guide/categorical.html>`_ data type, with the
-    :attr:`~pandas.CategoricalDtype.categories` set to all
-    :attr:`real translations <id_translation.offline.MagicDict.real>`. If ``missing_as_nan=False``, the `categories` may
-    also include placeholders.
+    ``as_category=True`` makes the result `categorical <https://pandas.pydata.org/docs/user_guide/categorical.html>`_,
+    with the :attr:`~pandas.CategoricalDtype.categories` set to all
+    :attr:`real translations <id_translation.offline.MagicDict.real>`, plus placeholders if ``missing_as_nan=False``.
 
-    The `ordered` argument sets the category order, and whether the returned :class:`pandas.CategoricalDtype` is
+    The `ordered` argument sets the category order, and whether the :class:`pandas.CategoricalDtype` is
     :attr:`~pandas.CategoricalDtype.ordered`:
 
     * ``'name'``: Sort by translated name. The default.
-    * ``'id'``: Sort by ID. Use to keep e.g. numeric IDs in their natural order, rather than the lexicographic
-      order of the translations they produce.
-    * ``False``: Sort by translated name, but leave the dtype unordered. Use when `ordered` dtypes are in the way;
-      pandas refuses to combine ordered categoricals that don't share their `categories`.
+    * ``'id'``: Sort by ID, e.g. to keep numeric IDs in their natural order.
+    * ``False``: Sort by translated name, but leave the dtype unordered; pandas refuses to combine ordered categoricals
+      with different `categories`.
 
-    Some fetchers may return more IDs than requested. In this case the `categories` may also include values not present
-    in the input data.
-    This may also happen if data was prepared with :meth:`Translator.go_offline <id_translation.Translator.go_offline>`,
-    or if multiple columns were :ref:`mapped <mapping-primer>` to the same source. Set ``observed=True`` to drop these;
-    the `categories` are then determined by the IDs in the input rather than by what the fetcher returned.
+    The `categories` may include values absent from the input: a fetcher may return more IDs than requested, the data
+    may come from :meth:`Translator.go_offline <id_translation.Translator.go_offline>`, or several columns may be
+    :ref:`mapped <mapping-primer>` to the same source. ``observed=True`` keeps only the categories of IDs in the input.
 
     .. note::
 
-       Observed categories are data-dependent, so two vectors translated from the same source no longer necessarily
-       share them. Ordered categoricals that do not share `categories` cannot be combined by pandas.
+       Observed categories depend on the data, so two vectors translated from the same source need not share them, and
+       pandas cannot combine ordered categoricals that do not.
 
     Arguments are passed using `io_kwargs`, e.g. of :meth:`Translator.translate <id_translation.Translator.translate>`.
 
@@ -97,8 +90,8 @@ class PandasIO(_dio.DataStructureIO[PandasT, _tt.NameType, _tt.SourceType, _tt.I
     Name: animals, dtype: category
     Categories (3, str): ['0:Tarzan' < '1:Morris' < '2:Simba']
 
-    The unknown ID ``-1`` is `NaN` since `missing_as_nan` defaults to ``True`` when ``as_category=True``. The
-    ``'1:Morris'`` category comes from the fetcher rather than the `df`, so it survives as an empty group.
+    The unknown ID ``-1`` is `NaN`, since `missing_as_nan` defaults to `as_category`. The ``'1:Morris'`` category comes
+    from the fetcher rather than the `df`, so it survives as an empty group.
 
     >>> result.groupby("animals", observed=False).size()
     animals
@@ -107,7 +100,7 @@ class PandasIO(_dio.DataStructureIO[PandasT, _tt.NameType, _tt.SourceType, _tt.I
     2:Simba     1
     dtype: int64
 
-    Use ``observed=True`` to drop ``'1:Morris'``, keeping only the values that appear in the `df`.
+    ``observed=True`` drops ``'1:Morris'``, keeping only the values in the `df`.
 
     >>> translator.translate(
     ...     df,
@@ -115,9 +108,9 @@ class PandasIO(_dio.DataStructureIO[PandasT, _tt.NameType, _tt.SourceType, _tt.I
     ... )["animals"].cat.categories.to_list()
     ['0:Tarzan', '2:Simba']
 
-    Categories are sorted by translated name. Use ``ordered='id'`` to sort by ID instead, e.g. to stop ``'10:Morris'``
-    from sorting before ``'2:Simba'``. The name-only :class:`~id_translation.offline.Format` below makes the difference
-    visible; sorting by name would give ``['Morris', 'Simba', 'Tarzan']``.
+    ``ordered='id'`` sorts by ID instead of translated name, e.g. to stop ``'10:Morris'`` from sorting before
+    ``'2:Simba'``. The name-only :class:`~id_translation.offline.Format` below makes the difference visible; by name,
+    the order would be ``['Morris', 'Simba', 'Tarzan']``.
 
     >>> result = translator.translate(
     ...     df,

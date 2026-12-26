@@ -13,24 +13,25 @@ from .types import TranslatedIds
 class MagicDict(MutableMapping[IdType, str]):
     """Dictionary type for translated IDs.
 
-    A ``dict``-like mapping which returns "real" values if present in a backing dict. Values for unknown keys are
-    generated using the :attr:`~id_translation.offline.MagicDict.default_value`.
+    A ``dict``-like mapping that generates values for unknown keys from
+    :attr:`~id_translation.offline.MagicDict.default_value`. With a `transformer`, looking up an unknown key may add an
+    entry to :attr:`~id_translation.offline.MagicDict.real`.
 
     Args:
         real_translations: A dict holding :attr:`~id_translation.offline.MagicDict.real` translations.
         default_value: A string with exactly one or zero positional placeholders.
         enable_uuid_heuristics: Improves matching when :py:class:`~uuid.UUID`-like IDs are in use. Forcibly set to
             ``False`` if any of the `real_translations` are not ``UUID``-like.
-        transformer: Initialized :class:`~id_translation.transform.types.Transformer` instance. The
-            :meth:`Transformer.update_translations <id_translation.transform.types.Transformer.update_translations>`-method
-            is called after UUID heuristics are applied.
+        transformer: A :class:`~id_translation.transform.types.Transformer` instance. Its
+            :meth:`~id_translation.transform.types.Transformer.update_translations` runs after the UUID heuristics.
 
     Examples:
         **Similarities with the built-in dict**
 
         >>> magic = MagicDict({1999: "Sofia", 1991: "Richard"})
 
-        Iteration, equality (``__eq__``), and length are based on the :attr:`~id_translation.offline.MagicDict.real`  values.
+        Iteration, equality (``__eq__``), and length are based on the
+        :attr:`~id_translation.offline.MagicDict.real` values.
 
         >>> magic
         {1999: 'Sofia', 1991: 'Richard'}
@@ -43,12 +44,11 @@ class MagicDict(MutableMapping[IdType, str]):
         >>> magic == {1999: "Sofia"}  # Element missing
         False
 
-        As you'd expect, casting to a regular ``dict`` removes all special handling.
+        Casting to a regular ``dict`` removes all special handling.
 
         **Differences from the built-in dict**
 
-        Methods ``__getitem__`` and ``__contains__`` never fail or return ``False``. Using a default with ``get`` will
-        generate a value rather than using the provided default.
+        ``__getitem__`` and ``__contains__`` never miss a key, and ``get`` ignores its default.
 
         >>> magic[1999]
         'Sofia'
@@ -69,7 +69,7 @@ class MagicDict(MutableMapping[IdType, str]):
         >>> magic
         {UUID('550e8400-e29b-41d4-a716-446655440000'): 'Found!'}
 
-        When ``enable_uuid_heuristics=True``, the ``MagicDict`` will attempt to cast keys to :class:`uuid.UUID`.
+        With ``enable_uuid_heuristics=True``, keys are cast to :class:`uuid.UUID` when possible.
 
         >>> from uuid import UUID
         >>> magic[string_uuid], magic[UUID(string_uuid)]
@@ -81,8 +81,7 @@ class MagicDict(MutableMapping[IdType, str]):
         >>> magic["unknown"], magic["Hello"]
         ("<Failed: id='unknown'>", 'World!')
 
-        To further customize ID matching behaviour, refer to the :class:`~id_translation.transform.types.Transformer`
-        interface.
+        See :class:`~id_translation.transform.types.Transformer` to customize matching further.
     """
 
     LOGGER = logging.getLogger(__package__).getChild("MagicDict")
@@ -106,23 +105,15 @@ class MagicDict(MutableMapping[IdType, str]):
         self._transformer = transformer
 
     def get(self, key: IdType, /, _: Any = None) -> str:
-        """Same as ``__getitem__``.
-
-        Values for missing keys are generated from :attr:`~id_translation.offline.MagicDict.default_value`.
-        """
+        """Same as ``__getitem__``; the default is ignored."""
         return self[key]
 
     def real_get(self, key: IdType) -> str | None:
-        """Attempt to get an actual translation.
+        """Get a real translation, or ``None``.
 
-        This method behaves like ``MagicDict.__getitem__``, applying all appropriate heuristics **except** for falling
-        back to the :attr:`~id_translation.offline.MagicDict.default_value`. Returns ``None`` if the `key` cannot be
-        mapped to a real value, like the regular ``dict.get`` method would.
-
-        To bypass the heuristics, use :attr:`~id_translation.offline.MagicDict.real` and :meth:`dict.get` instead. Note
-        that the backing dict may still contain mappings added by transformers, since the
-        :meth:`Transformer.update_translations <id_translation.transform.types.Transformer.update_translations>`
-        interface is called during initialization.
+        Applies the same heuristics as ``__getitem__``, without falling back to
+        :attr:`~id_translation.offline.MagicDict.default_value`. To bypass them, use
+        :attr:`~id_translation.offline.MagicDict.real` directly; it may still hold entries added by transformers.
         """
         if key in self._real:
             return self._real[key]
@@ -141,18 +132,17 @@ class MagicDict(MutableMapping[IdType, str]):
 
     @property
     def enable_uuid_heuristics(self) -> bool:
-        """``True`` when UUID heuristics are engaged, i.e. when lookups cast ``UUID``-like keys before matching.
+        """``True`` when lookups cast ``UUID``-like keys before matching.
 
-        Forcibly ``False`` when the `real_translations` are not ``UUID``-like. Consumers that join against
-        :attr:`~id_translation.offline.MagicDict.real` directly must cast their keys the same way, or ``UUID``-like keys
-        in another representation will not match. The backing dict is *not* guaranteed to be uniformly ``UUID``-keyed,
-        so resolve the exact key before the cast key -- as :meth:`~id_translation.offline.MagicDict.real_get` does.
+        Forcibly ``False`` when the `real_translations` are not ``UUID``-like. Joining against
+        :attr:`~id_translation.offline.MagicDict.real` directly needs the same cast; try the exact key first, as
+        :meth:`~id_translation.offline.MagicDict.real_get` does, since keys need not all be ``UUID``.
         """
         return self._enable_uuid_heuristics
 
     @property
     def default_value(self) -> str:
-        """Return the default string value to return for unknown keys."""
+        """Return the string that unknown keys are formatted with."""
         return self._default
 
     def _try_stringify(self, key: IdType) -> Any:

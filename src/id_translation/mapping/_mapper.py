@@ -52,20 +52,17 @@ class Mapper(Generic[ValueType, CandidateType, ContextType]):  # noqa: PLW1641
     For an introduction to mapping, see the :ref:`mapping-primer` page.
 
     Args:
-        score_function: A callable which accepts a value `k` and an ordered collection of candidates `c`, returning a
-            score ``s_i`` for each candidate `c_i` in `c`. Higher=better match.
+        score_function: A callable ``(value, candidates, context) -> scores``, one score per candidate. Higher is better.
         score_function_kwargs: Keyword arguments for `score_function`.
         filter_functions: Function-kwargs pairs of filters to apply before scoring.
-        min_score: Minimum score `s_i`, as given by ``score(k, c_i)``, to consider `k` a match for `c_i`.
-        overrides: If a dict, assumed to be 1:1 mappings (`value` to `candidate`) which override the scoring logic. If
-            :class:`rics.collections.dicts.InheritedKeysDict`, the context passed to
-            :meth:`~id_translation.mapping.Mapper.apply` is used to retrieve specific overrides. An override to ``"_"``
-            prevents the value from matching any candidate, and the value is not reported as unmapped.
-        on_unmapped: Action to take if mapping fails for any values. Values that filters leave without candidates are
-            not reported.
-        on_unknown_user_override: Action to take if an :attr:`~id_translation.mapping.types.UserOverrideFunction`
-            returns an unknown candidate, i.e. one that is not in the input `candidates` collection. Unknown candidates
-            are never used.
+        min_score: Minimum score for a value to match a candidate.
+        overrides: Explicit ``{value: candidate}`` matches that bypass scoring. An
+            :class:`rics.collections.dicts.InheritedKeysDict` is keyed by the `context` passed to
+            :meth:`~id_translation.mapping.Mapper.apply`. An override to ``"_"`` blocks the value from matching, and
+            the value is not reported as unmapped.
+        on_unmapped: Action when a value fails to map. Values that filters leave without candidates are not reported.
+        on_unknown_user_override: Action when a :attr:`~id_translation.mapping.types.UserOverrideFunction` returns a
+            candidate outside `candidates`. Unknown candidates are never used.
         cardinality: Desired cardinality for mapped values. Derive for each matching if ``None``.
     """
 
@@ -118,33 +115,28 @@ class Mapper(Generic[ValueType, CandidateType, ContextType]):  # noqa: PLW1641
         """Map values to candidates.
 
         Args:
-            values: Iterable of elements to match to candidates.
-            candidates: Iterable of candidates to match with `value`. Duplicate elements will be discarded.
-            context: Context in which mapping is being done.
-            override_function: A callable that takes inputs ``(value, candidates, context)`` that returns either
-                ``None`` (let the regular mapping logic decide) or one of the `candidates`. What happens when it returns
-                a non-candidate is determined by the :attr:`~id_translation.mapping.Mapper.on_unknown_user_override`
-                property.
+            values: Elements to match to candidates.
+            candidates: Candidates for the `values`. Duplicates are discarded.
+            context: Context in which mapping is done.
+            override_function: A callable ``(value, candidates, context) -> candidate | None``, where ``None`` lets
+                the regular logic decide. See
+                :attr:`~id_translation.mapping.Mapper.on_unknown_user_override` for unknown candidates.
             task_id: Used for logging.
-            **kwargs: Runtime keyword arguments for score and filter functions. May be used to add information which is
-                not known when the ``Mapper`` is initialized.
+            **kwargs: Runtime keyword arguments for score and filter functions.
 
         Returns:
-            A :class:`~id_translation.mapping.DirectionalMapping` on the form ``{value: [matched_candidates..]}``. May
-            be turned into a plain dict ``{value: candidate}`` by using the
-            :meth:`DirectionalMapping.flatten <id_translation.mapping.DirectionalMapping.flatten>` function (only if
-            :attr:`DirectionalMapping.cardinality <id_translation.mapping.DirectionalMapping.cardinality>` is of type
-            :attr:`Cardinality.one_right <id_translation.mapping.Cardinality.one_right>`).
+            A :class:`~id_translation.mapping.DirectionalMapping` of values to matched candidates. See
+            :meth:`DirectionalMapping.flatten <id_translation.mapping.DirectionalMapping.flatten>` for a plain
+            ``{value: candidate}`` dict.
 
         Raises:
-            ~id_translation.mapping.exceptions.UnmappedValuesError: If any values with a finite score for some
-                candidate failed to match and ``on_unmapped='raise'``.
-            ~id_translation.mapping.exceptions.BadFilterError: If a filter returns candidates that are not a subset of
-                the original candidates.
-            ~id_translation.mapping.exceptions.UserMappingError: If `override_function` returns an unknown candidate and
-                ``on_unknown_user_override='raise'``.
-            ~id_translation.mapping.exceptions.MappingError: If passing ``context=None`` (the default) when using
-                context-sensitive overrides (type :class:`rics.collections.dicts.InheritedKeysDict`).
+            ~id_translation.mapping.exceptions.UnmappedValuesError: If ``on_unmapped='raise'`` and a value with a finite
+                score fails to match.
+            ~id_translation.mapping.exceptions.BadFilterError: If a filter returns candidates outside the original ones.
+            ~id_translation.mapping.exceptions.UserMappingError: If ``on_unknown_user_override='raise'`` and
+                `override_function` returns an unknown candidate.
+            ~id_translation.mapping.exceptions.MappingError: If ``context=None`` with context-sensitive
+                (:class:`rics.collections.dicts.InheritedKeysDict`) overrides.
             ~id_translation.mapping.exceptions.MappingError: If the score function returns NaN.
         """
         start = perf_counter()
@@ -227,25 +219,22 @@ class Mapper(Generic[ValueType, CandidateType, ContextType]):  # noqa: PLW1641
         """Compute likeness scores.
 
         Args:
-            values: Iterable of elements to match to candidates.
-            candidates: Iterable of candidates to match with `value`. Duplicate elements will be discarded.
-            context: Context in which mapping is being done.
-            override_function: A callable that takes inputs ``(value, candidates, context)`` that returns either
-                ``None`` (let the regular mapping logic decide) or one of the `candidates`. What happens when it returns
-                a non-candidate is determined by the :attr:`~id_translation.mapping.Mapper.on_unknown_user_override`
-                property.
+            values: Elements to match to candidates.
+            candidates: Candidates for the `values`. Duplicates are discarded.
+            context: Context in which mapping is done.
+            override_function: A callable ``(value, candidates, context) -> candidate | None``, where ``None`` lets
+                the regular logic decide. See
+                :attr:`~id_translation.mapping.Mapper.on_unknown_user_override` for unknown candidates.
             task_id: Used for logging.
-            **kwargs: Runtime keyword arguments for score and filter functions. May be used to add information which is
-                not known when the ``Mapper`` is initialized.
+            **kwargs: Runtime keyword arguments for score and filter functions.
 
         Returns:
             A :class:`~id_translation.mapping.ScoreMatrix` of value-candidate match scores.
 
         Raises:
-            ~id_translation.mapping.exceptions.BadFilterError: If a filter returns candidates that are not a subset of
-                the original candidates.
-            ~id_translation.mapping.exceptions.UserMappingError: If `override_function` returns an unknown candidate and
-                ``on_unknown_user_override='raise'``.
+            ~id_translation.mapping.exceptions.BadFilterError: If a filter returns candidates outside the original ones.
+            ~id_translation.mapping.exceptions.UserMappingError: If ``on_unknown_user_override='raise'`` and
+                `override_function` returns an unknown candidate.
             ~id_translation.mapping.exceptions.MappingError: If the score function returns NaN.
         """
         start = perf_counter()
@@ -342,14 +331,13 @@ class Mapper(Generic[ValueType, CandidateType, ContextType]):  # noqa: PLW1641
     def on_unknown_user_override(self) -> OnUnknownUserOverride:
         """Return the action to take if an override function returns an unknown candidate.
 
-        Returns:
-            Action to take if a user-defined override function returns an unknown candidate.
+        A :attr:`~id_translation.mapping.types.OnUnknownUserOverride` value: ``'raise'`` or ``'warn'``.
         """
         return self._on_unknown_user_override
 
     @property
     def logger(self) -> logging.Logger | logging.LoggerAdapter[logging.Logger]:
-        """Return the logger (a ``Logger`` or ``LoggerAdapter``) that is used by this instance."""
+        """Return the ``Logger`` or ``LoggerAdapter`` used by this instance."""
         return self._logger
 
     @logger.setter
@@ -517,9 +505,8 @@ class Mapper(Generic[ValueType, CandidateType, ContextType]):  # noqa: PLW1641
         """Make a copy of this ``Mapper``.
 
         Args:
-            overrides: Keyword arguments to use when instantiating the copy. Options that aren't given will be taken
-                from the current instance. See the :class:`~id_translation.mapping.Mapper` class documentation for
-                possible choices.
+            overrides: :class:`~id_translation.mapping.Mapper` arguments for the copy.
+                The rest are taken from this instance.
 
         Returns:
             A copy of this ``Mapper`` with `overrides` applied.

@@ -67,19 +67,17 @@ class PandasFetcher(AbstractFetcher[str, IdType]):
 
     .. hint::
 
-       When using **remote file systems**, :attr:`~id_translation.fetching.AbstractFetcher.sources` are resolved using
-       `AbstractFileSystem.glob()`_. If resolution fails, consider overriding the
-       :meth:`~id_translation.fetching.PandasFetcher.find_sources`-method.
+       On **remote file systems**, :attr:`~id_translation.fetching.AbstractFetcher.sources` are resolved with
+       `AbstractFileSystem.glob()`_; override :meth:`~id_translation.fetching.PandasFetcher.find_sources` if that fails.
 
     Args:
         read_path_format: A string on the form ``protocol://path/to/sources/{}.<ext>``, or a callable to apply to a
             source before passing it to `read_function`. Every matching file is a source.
-        read_function: A function ``(str) -> DataFrame``. Derive from `read_path_format` if ``None``. Strings are
-            resolved by :func:`~rics.misc.get_by_full_name` (with ``default_module=pandas``).
+        read_function: A function ``(str) -> DataFrame``, or its name in ``pandas`` or fully qualified. Derived from
+            `read_path_format` if ``None``.
         read_function_kwargs: Additional keyword arguments for `read_function`.
-        return_all: If ``True``, return every ID and placeholder of a source instead of only the requested ones.
-            Translations then include IDs that were not asked for, e.g. as extra categories when translating to a
-            categorical ``dtype``.
+        return_all: If ``True``, return every ID and placeholder of a source, not only the requested ones. Unrequested
+            IDs then show up e.g. as extra categories in a categorical ``dtype``.
         **kwargs: See :class:`~id_translation.fetching.AbstractFetcher`.
 
     See Also:
@@ -130,18 +128,17 @@ class PandasFetcher(AbstractFetcher[str, IdType]):
         return self._format_source(source)
 
     def find_sources(self, task_id: int | None = None) -> dict[str, str]:
-        """Resolve sources and their associated paths.
+        """Resolve sources and their paths.
+
+        1. :meth:`~id_translation.fetching.PandasFetcher.format_source` with ``source='*'`` gives a glob pattern.
+        2. Files are globbed with `AbstractFileSystem.glob()`_ (requires ``fsspec``) or
+           :meth:`Path.glob() <pathlib.Path.glob>`.
+        3. The directory and file suffix are stripped from the paths to form source names.
+
+        .. _AbstractFileSystem.glob(): https://filesystem-spec.readthedocs.io/en/latest/api.html?highlight=glob#fsspec.spec.AbstractFileSystem.glob
 
         Args:
             task_id: Used for logging.
-
-        Sources are resolved in three steps:
-
-        1. Create glob pattern by calling :meth:`~id_translation.fetching.PandasFetcher.format_source` with ``source='*'``.
-        2. Glob files using `AbstractFileSystem.glob()`_ (requires ``fsspec``) or :meth:`Path.glob() <pathlib.Path.glob>`.
-        3. Strip the directory and file suffix from the globbed paths to create source names.
-
-        .. _AbstractFileSystem.glob(): https://filesystem-spec.readthedocs.io/en/latest/api.html?highlight=glob#fsspec.spec.AbstractFileSystem.glob
 
         Returns:
             A dict ``{source: path}``.

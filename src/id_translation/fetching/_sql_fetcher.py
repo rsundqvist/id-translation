@@ -45,17 +45,15 @@ class SqlFetcher(AbstractFetcher[str, IdType]):
     """Fetch data from a SQL source.
 
     Args:
-        connection_string: A SQLAlchemy connection string or :class:`~sqlalchemy.engine.URL`. Passed verbatim to
-            :meth:`~id_translation.fetching.SqlFetcher.create_engine`, so subclasses that override it may reinterpret
-            the value when needed (e.g. as a database slug).
-        password: Password to insert into the connection string. Will be escaped to allow for special characters. If
-            given, the connection string must contain a password key, eg; ``dialect://user:{password}@host:port``. A
-            :class:`~sqlalchemy.engine.URL` has no such key; its :attr:`~sqlalchemy.engine.URL.password` is set instead.
+        connection_string: A SQLAlchemy connection string or :class:`~sqlalchemy.engine.URL`, passed verbatim to
+            :meth:`~id_translation.fetching.SqlFetcher.create_engine`; an override may reinterpret it.
+        password: Password to insert, escaped, into the ``{password}`` key of the connection string, e.g.
+            ``dialect://user:{password}@host:port``. A :class:`~sqlalchemy.engine.URL` has no such key; its
+            :attr:`~sqlalchemy.engine.URL.password` is set instead.
         whitelist_tables: The only tables the fetcher may access.
         blacklist_tables: The only tables the fetcher may *not* access.
-        schema: Database schema to use. Typically needed only if `schema` is not the default schema for the user
-            specified in the connection string.
-        include_views: If ``True``, the fetcher will discover and query views as well.
+        schema: Database schema to use, if not the default schema of the connecting user.
+        include_views: If ``True``, discover and query views as well.
         engine_kwargs: A dict of keyword arguments for :func:`sqlalchemy.create_engine`.
         **kwargs: See :class:`~id_translation.fetching.AbstractFetcher`.
 
@@ -63,18 +61,13 @@ class SqlFetcher(AbstractFetcher[str, IdType]):
         ValueError: If both `whitelist_tables` and `blacklist_tables` are given.
 
     Notes:
-        Inheriting classes may override on or more of the following methods to further customize operation.
-
-        * :meth:`~id_translation.fetching.SqlFetcher.create_engine`; initializes the SQLAlchemy engine. Calls ``parse_connection_string``.
-        * :meth:`~id_translation.fetching.SqlFetcher.parse_connection_string`; does basic URL encoding. Called by ``create_engine``.
-        * :meth:`~id_translation.fetching.SqlFetcher.select_where`; filter values on the
-          :attr:`~id_translation.fetching.SqlFetcher.TableSummary.id_column` of the current table.
-        * :meth:`~id_translation.fetching.SqlFetcher.make_table_summary`; creates :class:`~id_translation.fetching.SqlFetcher.TableSummary` instances.
-        * :meth:`~id_translation.fetching.SqlFetcher.uuid_like`; determine if
-          :meth:`casting <id_translation.fetching.SqlFetcher.cast_id_column_to_uuid>` is needed.
-        * :meth:`~id_translation.fetching.SqlFetcher.cast_id_column_to_uuid`; attempt to cast the `id_column` to ``UUID``.
-
-        Overriding should be done with care, as methods may call each other internally.
+        Subclasses may override :meth:`~id_translation.fetching.SqlFetcher.create_engine`,
+        :meth:`~id_translation.fetching.SqlFetcher.parse_connection_string` (called by ``create_engine``),
+        :meth:`~id_translation.fetching.SqlFetcher.select_where`,
+        :meth:`~id_translation.fetching.SqlFetcher.make_table_summary`,
+        :meth:`~id_translation.fetching.SqlFetcher.uuid_like` and
+        :meth:`~id_translation.fetching.SqlFetcher.cast_id_column_to_uuid`. Methods may call each other, so override
+        with care.
     """
 
     TableSummary: TypeAlias = TableSummary  # Reexport - part of API/docs.
@@ -157,20 +150,19 @@ class SqlFetcher(AbstractFetcher[str, IdType]):
         id_column: sqlalchemy.sql.ColumnElement[IdType],  # noqa: ARG002
         table: sqlalchemy.Table,  # noqa: ARG002
     ) -> sqlalchemy.sql.Select[tuple[IdType, ...]]:
-        """User method for modifying SELECT statements.
+        """Hook for modifying SELECT statements.
 
-        The default implementation returns `select` as-is. Selection based on IDs is done before this method is called.
-        Users may override this method to change what and which data is returned, e.g. by additional WHERE-clauses.
+        The default returns `select` as is. The selection by `ids` is applied before this method is called; override
+        to change what is returned, e.g. with additional WHERE clauses.
 
         Args:
-            select: A ``sqlalchemy.sql.Select`` element. If returned as-is, all IDs in the table will be fetched.
-            ids: Set of IDs to fetch. Will be ``None`` if :meth:`~id_translation.fetching.AbstractFetcher.fetch_all` was
-                called.
-            id_column: The ID ``sqlalchemy.sql.Column`` of the `table`, from which `ids` are fetched.
+            select: A ``sqlalchemy.sql.Select`` element, with the selection by `ids` applied.
+            ids: IDs to fetch; ``None`` for :meth:`~id_translation.fetching.AbstractFetcher.fetch_all`.
+            id_column: The ID column of the `table`, possibly cast to a UUID type.
             table: Table to `select` from.
 
         Returns:
-            The final statement object to use.
+            The statement to execute.
         """
         return select
 
@@ -262,25 +254,18 @@ class SqlFetcher(AbstractFetcher[str, IdType]):
         id_column: sqlalchemy.Column[IdType],
         ids: set[IdType] | None,
     ) -> bool | None:
-        """Determine whether `id_column` should be passed to :meth:`~id_translation.fetching.SqlFetcher.cast_id_column_to_uuid`.
+        """Decide whether `id_column` is passed to :meth:`~id_translation.fetching.SqlFetcher.cast_id_column_to_uuid`.
 
-        .. note::
-
-           * Will not be called unless :attr:`Translator.enable_uuid_heuristics <id_translation.Translator.enable_uuid_heuristics>` is ``True``.
-           * Only ``False`` will bypass calling :meth:`~id_translation.fetching.SqlFetcher.cast_id_column_to_uuid`.
-
-        Return values:
-           * ``True``: Attempt to cast using :meth:`~id_translation.fetching.SqlFetcher.cast_id_column_to_uuid` with ``ids_are_uuid_like=True``.
-           * ``False``: Do not cast; :meth:`~id_translation.fetching.SqlFetcher.cast_id_column_to_uuid` will **not** be called.
-           * ``None``: Attempt to cast using :meth:`~id_translation.fetching.SqlFetcher.cast_id_column_to_uuid` with ``ids_are_uuid_like='unknown'``.
+        Called only when
+        :attr:`Translator.enable_uuid_heuristics <id_translation.Translator.enable_uuid_heuristics>` is ``True``.
 
         Args:
             id_column: The ID ``sqlalchemy.sql.Column`` of the table.
-            ids: Set of IDs to fetch. Will be ``None`` if :meth:`~id_translation.fetching.AbstractFetcher.fetch_all` was
-                called.
+            ids: IDs to fetch; ``None`` for :meth:`~id_translation.fetching.AbstractFetcher.fetch_all`.
 
         Returns:
-            One of ``True``, ``False`` and ``None``. See above for explanation.
+            ``True`` or ``None`` to cast with ``ids_are_uuid_like=True`` or ``'unknown'`` respectively; ``False`` to
+            skip :meth:`~id_translation.fetching.SqlFetcher.cast_id_column_to_uuid`.
         """
         try:
             python_type = id_column.type.python_type
@@ -306,20 +291,16 @@ class SqlFetcher(AbstractFetcher[str, IdType]):
     ) -> sqlalchemy.sql.elements.Cast[IdType] | sqlalchemy.Column[IdType]:
         """Apply UUID heuristics to the ID column.
 
-        This function attempts cast the `id_column` to a suitable type by looking at the type of the column and the
-        `ids_are_uuid_like`-flag.
-
-        If the column is already UUID-like (as determined by :meth:`~id_translation.fetching.SqlFetcher.get_metadata`),
-        the column is always returned as-is.
+        Casts `id_column` to a UUID type based on its column type and `ids_are_uuid_like`. A column that is already
+        UUID-typed is returned as is.
 
         Args:
             id_column: The ID ``sqlalchemy.sql.Column`` of the table.
-            ids_are_uuid_like: One of ``True`` and ``'unknown'`` (never ``False``). The latter typically means that
-                :meth:`~id_translation.fetching.AbstractFetcher.fetch_all` was called, but could also be a normal
-                translation call without IDs.
+            ids_are_uuid_like: ``True`` or ``'unknown'`` (never ``False``); the latter typically when there are
+                no IDs to inspect, e.g. for :meth:`~id_translation.fetching.AbstractFetcher.fetch_all`.
 
         Returns:
-            The `id_column` with or without a cast applied.
+            The `id_column`, cast or not.
         """
         python_type = id_column.type.python_type
         length = getattr(id_column.type, "length", None)
@@ -402,12 +383,11 @@ class SqlFetcher(AbstractFetcher[str, IdType]):
         password: str | None,
         engine_kwargs: dict[str, Any],
     ) -> sqlalchemy.engine.Engine:
-        """Factory method that creates the :attr:`~id_translation.fetching.SqlFetcher.engine`.
+        """Create the :attr:`~id_translation.fetching.SqlFetcher.engine`.
 
-        Called lazily on the first :meth:`~id_translation.fetching.AbstractFetcher.initialize_sources` call (not from
-        ``__init__``), so any runtime work done here surfaces there rather than at construction. For a more detailed
-        description of the arguments and the behaviour of this function, see the
-        :class:`class docstring <id_translation.fetching.SqlFetcher>`.
+        Called lazily on the first :meth:`~id_translation.fetching.AbstractFetcher.initialize_sources` call, not from
+        ``__init__``, so runtime work done here surfaces there. See the
+        :class:`class docstring <id_translation.fetching.SqlFetcher>` for the arguments.
 
         Args:
             connection_string: A SQLAlchemy connection string or :class:`~sqlalchemy.engine.URL`.
@@ -513,16 +493,14 @@ class SqlFetcher(AbstractFetcher[str, IdType]):
         table: sqlalchemy.Table,
         id_column: sqlalchemy.Column[IdType],
     ) -> TableSummary[IdType]:
-        """Create a table summary.
-
-        This function is called as a part of the fetcher initialization process.
+        """Create a table summary during source discovery.
 
         Args:
-            table: The table (source) which is currently being processed.
-            id_column: The ID column of `table`
+            table: The table (source).
+            id_column: The ID column of `table`.
 
         Returns:
-            A summary object for `table`.
+            A :class:`~id_translation.fetching.SqlFetcher.TableSummary` for `table`.
         """
         return TableSummary(
             name=str(table.name),

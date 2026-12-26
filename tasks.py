@@ -169,6 +169,7 @@ def tests(c: Context, path: str = "") -> None:
     """Run tests."""
     pytest_options = [
         "--xdoctest",
+        "--xdoctest-options=-NORMALIZE_REPR",
         "--cov",
         "--cov-append",
         "--cov-report=",

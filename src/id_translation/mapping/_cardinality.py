@@ -7,9 +7,8 @@ from id_translation.mapping.types import CardinalityType
 class Cardinality(Enum):
     """Enumeration type for cardinality relationships.
 
-    Cardinalities are comparable using numerical operators, and can be thought of as comparing "preciseness". The less
-    ambiguity there is for a given cardinality, the smaller it is in comparison to the others. The hierarchy is given by
-    ``1:1 < 1:N < M:N`` and ``1:1 < N:1 < M:N``. Neither of ``1:N`` and ``N:1`` is ``>=`` the other.
+    Cardinalities compare by ambiguity: ``1:1 < 1:N < M:N`` and ``1:1 < N:1 < M:N``, while neither of ``1:N`` and
+    ``N:1`` is ``>=`` the other.
 
     Examples:
         Comparing cardinalities
@@ -56,9 +55,6 @@ class Cardinality(Enum):
     def inverse(self) -> "Cardinality":
         """Inverse cardinality. For symmetric cardinalities, ``self.inverse == self``.
 
-        Returns:
-            Inverse cardinality.
-
         See Also:
             :attr:`~id_translation.mapping.Cardinality.symmetric`
         """
@@ -71,10 +67,7 @@ class Cardinality(Enum):
 
     @property
     def symmetric(self) -> bool:
-        """Symmetry flag. For symmetric cardinalities, ``self.inverse == self``.
-
-        Returns:
-            Symmetry flag.
+        """``True`` if ``self.inverse == self``.
 
         See Also:
             :attr:`~id_translation.mapping.Cardinality.inverse`
@@ -92,8 +85,8 @@ class Cardinality(Enum):
         """Derive a `Cardinality` from counts.
 
         Args:
-            left_count: Number of elements on the left-hand side.
-            right_count: Number of elements on the right-hand side.
+            left_count: Number of elements on the left.
+            right_count: Number of elements on the right.
 
         Returns:
             A :class:`~id_translation.mapping.Cardinality`.

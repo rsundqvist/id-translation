@@ -15,12 +15,11 @@ if TYPE_CHECKING:
 class FormatApplier(Generic[NameType, SourceType, IdType]):
     """Application of :class:`~id_translation.offline.Format` specifications.
 
-    This class converts raw translation data into ready-to-use dicts on the form ``{id: translation}``, where the
-    translation is always a plain string.
+    Converts raw translation data into ``{id: translation}`` dicts of plain strings.
 
     Args:
-        translations: A :class:`~id_translation.offline.types.PlaceholderTranslations` object returned by fetchers.
-        transformer: Initialized :class:`~id_translation.transform.types.Transformer` instance.
+        translations: Fetched :class:`~id_translation.offline.types.PlaceholderTranslations`.
+        transformer: A :class:`~id_translation.transform.types.Transformer` instance.
 
     Examples:
         Basic usage.
@@ -29,32 +28,30 @@ class FormatApplier(Generic[NameType, SourceType, IdType]):
         >>> translations = PlaceholderTranslations.from_dict("my-source", data)
         >>> applier = FormatApplier(translations)
 
-        We used the simplified ``{id: name}`` to create the translation object above. Let's create the formats to use:
+        The formats to use:
 
         >>> fmt = Format.parse("{id}:{name}")
         >>> default_fmt = Format.parse("<Failed: id={id!r}>")
 
-        Using ``FormatApplier.__call__`` delegates to :meth:`~id_translation.offline.FormatApplier.apply`.
+        ``FormatApplier.__call__`` delegates to :meth:`~id_translation.offline.FormatApplier.apply`.
 
         >>> applier(fmt, default_fmt=default_fmt)
         {1999: '1999:Sofia', 1991: '1991:Richard', 1904: '1904:Fred'}
 
-        The output may look like a regular ``dict``, but is actually a :class:`~id_translation.offline.MagicDict`.
+        The output looks like a regular ``dict``, but is a :class:`~id_translation.offline.MagicDict`.
 
         >>> magic_dict = applier(fmt, default_fmt=default_fmt)
         >>> type(magic_dict)
         <class 'id_translation.offline._magic_dict.MagicDict'>
 
         .. warning::
-            The :class:`~id_translation.offline.MagicDict` is does **not** behave like a regular dict.
+            A :class:`~id_translation.offline.MagicDict` does **not** behave like a regular dict.
 
-        You can, for instance, use ``__getitem__`` on unknown keys:
+        For instance, ``__getitem__`` works on unknown keys:
 
         >>> magic_dict = applier(fmt, default_fmt=default_fmt)
         >>> magic_dict[-1]
         '<Failed: id=-1>'
-
-        See the :class:`~id_translation.offline.MagicDict` class documentation for more information.
     """
 
     def __init__(
@@ -80,27 +77,23 @@ class FormatApplier(Generic[NameType, SourceType, IdType]):
 
         .. note::
 
-           This method does not accept strings. Use :meth:`Format.parse <id_translation.offline.Format.parse>` to
-           convert raw formats.
+           Strings are not accepted; see :meth:`Format.parse <id_translation.offline.Format.parse>`.
 
         Args:
             fmt: Translation :class:`~id_translation.offline.Format` to use.
-            placeholders: Tuple of placeholder names to include in the formatted output. If ``None``, use the
-                intersection of :attr:`~id_translation.offline.FormatApplier.placeholders` and
+            placeholders: Placeholders to include. Default is the intersection of
+                :attr:`~id_translation.offline.FormatApplier.placeholders` and
                 :attr:`fmt.placeholders <id_translation.offline.Format.placeholders>`.
             default_fmt: Alternative format for default translation.
             default_fmt_placeholders: Default placeholders, e.g. ``{'name': 'default name'}``.
             enable_uuid_heuristics: Improves matching when :py:class:`~uuid.UUID`-like IDs are in use.
 
         Returns:
-            A dict ``{id: translation}``.
+            A :class:`~id_translation.offline.MagicDict` ``{id: translation}``.
 
         Raises:
             ~id_translation.exceptions.MissingPlaceholderError: If the translations lack a placeholder that `fmt`
                 requires.
-
-        Notes:
-            This method is an alias of ``__call__``.
         """
         assert isinstance(fmt, Format), f"invalid {fmt=}"  # noqa: S101
         assert isinstance(default_fmt, Format), f"invalid {default_fmt=}"  # noqa: S101
@@ -147,15 +140,11 @@ class FormatApplier(Generic[NameType, SourceType, IdType]):
     __call__ = apply
 
     def to_dict(self) -> dict[str, Sequence[Any]]:
-        """Get the underlying data used for translations as a dict.
-
-        Returns:
-            A dict ``{placeholder: [values...]}``.
-        """
+        """Return the translation data as a dict ``{placeholder: [values...]}``."""
         return self._translations.to_dict()
 
     def to_pandas(self) -> "pandas.DataFrame":
-        """Get the underlying data used for translations as a :class:`pandas.DataFrame`."""
+        """Return the translation data as a :class:`pandas.DataFrame`."""
         from pandas import DataFrame  # noqa: PLC0415
 
         return DataFrame(self.to_dict()).convert_dtypes()
@@ -199,7 +188,7 @@ class FormatApplier(Generic[NameType, SourceType, IdType]):
 
     @property
     def transformer(self) -> Transformer[IdType] | None:
-        """Get the :class:`~id_translation.transform.types.Transformer` instance (or ``None``) used by this ``FormatApplier``."""
+        """The :class:`~id_translation.transform.types.Transformer` used by this instance, or ``None``."""
         return self._transformer
 
     def __len__(self) -> int:

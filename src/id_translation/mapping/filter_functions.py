@@ -1,9 +1,8 @@
-"""Functions that return a subset of candidates with which to continue the matching procedure.
+"""Functions that return the subset of candidates to continue matching with.
 
-Mapping of the current `value` is aborted if an empty set is returned. Functions such as
-:func:`~id_translation.mapping.filter_functions.filter_names` and
-:func:`~id_translation.mapping.filter_functions.filter_sources` use this to allow (or disallow) names and sources that
-match a given regex pattern.
+An empty set aborts mapping of the current `value`. :func:`~id_translation.mapping.filter_functions.filter_names` and
+:func:`~id_translation.mapping.filter_functions.filter_sources` use this to allow or disallow names and
+sources by regex.
 """
 
 import logging
@@ -28,19 +27,16 @@ def filter_names(
 ) -> set[str]:
     """Filter names to translate based on `regex`.
 
-    Analogous to the built-in :py:func:`filter`-function, ``filter_names`` keeps only the names (`value`) that match the
-    given `regex`. This behavior may be reversed by setting the `remove` flag to ``True``.
-
     Args:
-        value: A name that should be mapped one of the sources in `candidates`.
+        value: A name to map to one of the `candidates`.
         candidates: Candidate sources.
-        context: Should be ``None``. Always ignored, exists for compatibility.
-        regex: A regex pattern. Will be matched against the `value`.
+        context: Must be ``None``.
+        regex: A pattern matched against `value`.
         remove: If ``True``, remove matching values.
         task_id: Used for logging.
 
     Returns:
-        The original candidates if `value` matches the given `regex`. An empty set, otherwise.
+        All `candidates` if `value` is kept, otherwise an empty set.
 
     Examples:
         Ensuring that untranslatable IDs are left as-is.
@@ -84,19 +80,20 @@ def filter_sources(
 ) -> set[str]:
     """Filter sources based on `regex`.
 
-    Analogous to the built-in :py:func:`filter`-function, ``filter_sources`` keeps only the sources (`context`) that
-    match the given `regex`. This behavior may be reversed by setting the `remove` flag to ``True``.
-
     Args:
         value: Target placeholder.
-        candidates: Available placeholders in the source named by `context`. Always ignored, exists for compatibility.
-        context: The source to which the `candidates` belong.
-        regex: A regex pattern. Will be matched against the `context`.
+        candidates: Placeholders of the source `context`.
+        context: The source the `candidates` belong to. Must not be ``None``.
+        regex: A pattern matched against `context`.
         remove: If ``True``, remove matching values.
         task_id: Used for logging.
 
     Returns:
-        The original candidates if `context` matches the given `regex`. An empty set, otherwise.
+        All `candidates` if `context` is kept, otherwise an empty set.
+
+    Notes:
+        Only the ``'id'`` placeholder is filtered, since rejecting it rejects the source. The fetcher decides whether
+        that is an error.
 
     Examples:
         Avoiding uninteresting sources (for ID translation purposes).
@@ -113,11 +110,6 @@ def filter_sources(
         0
 
         The call above filtered out the `'some_metadata_table'` source (by removing all candidates).
-
-    Notes:
-        Returns immediately if `value` != `'id'`, to avoid unnecessary work: rejecting a source's ``'id'`` placeholder
-        is what rejects the source. A :class:`~id_translation.fetching.SqlFetcher` then leaves the source out. Other
-        bundled fetchers raise :class:`~id_translation.fetching.exceptions.UnknownIdPlaceholderError` instead.
     """
     if value != ID:
         return set(candidates)
@@ -148,15 +140,15 @@ def filter_placeholders(
     """Filter placeholders, as they appear in the source given by `context`, based on `regex`.
 
     Args:
-        value: Target placeholder. Always ignored, exists for compatibility.
-        candidates: Available placeholders in the source named by `context`.
-        context: The source to which the `candidates` belong.
-        regex: A regex pattern. Will be matched against elements of the `candidates`.
+        value: Ignored.
+        candidates: Placeholders of the source `context`.
+        context: The source the `candidates` belong to. Must not be ``None``.
+        regex: A pattern matched against each candidate.
         remove: If ``True``, remove matching values.
         task_id: Used for logging.
 
     Returns:
-        Placeholders that may be used.
+        The candidates to keep.
 
     Examples:
         Removing irrelevant but possibly confusing columns.
@@ -165,7 +157,7 @@ def filter_placeholders(
         >>> allowed = filter_placeholders(
         ...     "ignored",  # value
         ...     actual_placeholders,
-        ...     "ignored",  # context
+        ...     "some_table",  # context
         ...     regex="^(old|previous).*",
         ...     remove=True,
         ... )

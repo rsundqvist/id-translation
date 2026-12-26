@@ -44,7 +44,7 @@ class DataStructureIO(Generic[TranslatableT, NameType, SourceType, IdType]):
 
     @classmethod
     def is_registered(cls) -> bool:
-        """Returns registration status for this implementation.
+        """Return whether this implementation is registered.
 
         See :func:`dio.is_registered <id_translation.dio.is_registered>` for details.
         """
@@ -56,11 +56,8 @@ class DataStructureIO(Generic[TranslatableT, NameType, SourceType, IdType]):
     def get_rank(cls) -> int:
         """Return the rank of this implementation.
 
-        See :func:`dio.get_resolution_order <id_translation.dio.get_resolution_order>` for details. The highest possible
-        rank is 0.
-
-        Returns:
-            Implementation rank.
+        See :func:`dio.get_resolution_order <id_translation.dio.get_resolution_order>` for details.
+        Rank 0 is the highest.
 
         Raises:
             ~id_translation.dio.exceptions.DataStructureIOError: If the implementation is not registered.
@@ -89,7 +86,7 @@ class DataStructureIO(Generic[TranslatableT, NameType, SourceType, IdType]):
             translatable: Data to extract names from.
 
         Returns:
-            Names to translate. Returns ``None`` if names cannot be extracted.
+            Names to translate, or ``None`` if they cannot be extracted.
         """
 
     @abstractmethod
@@ -98,7 +95,7 @@ class DataStructureIO(Generic[TranslatableT, NameType, SourceType, IdType]):
 
         Args:
             translatable: Data to extract IDs from.
-            names: List of names in `translatable` to extract IDs for.
+            names: Names in `translatable` to extract IDs for.
 
         Returns:
             A mapping ``{name: ids}``.
@@ -117,13 +114,13 @@ class DataStructureIO(Generic[TranslatableT, NameType, SourceType, IdType]):
         Args:
             translatable: Data to translate. Modified iff ``copy=False``.
             names: Names in `translatable` to translate.
-            tmap: Translations for IDs in `translatable`.
-            copy: If ``False``, translate in-place and return ``None``.
+            tmap: Translations for IDs in `translatable`; ``tmap[name]`` is a :class:`~id_translation.offline.MagicDict`.
+            copy: If ``False``, translate in place.
 
         Returns:
             A copy of `translatable` if ``copy=True``, ``None`` otherwise.
 
         Raises:
-            ~id_translation.dio.exceptions.NotInplaceTranslatableError: If ``copy=False`` for a type which is not
-                translatable in-place.
+            ~id_translation.dio.exceptions.NotInplaceTranslatableError: If ``copy=False`` and the type cannot be
+                translated in place.
         """

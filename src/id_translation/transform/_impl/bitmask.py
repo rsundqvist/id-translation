@@ -27,7 +27,7 @@ class BitmaskTransformer(_Transformer[IdType]):
 
     .. important::
 
-       When using TOML config, dict keys must be strings. Use alternative format for `overrides`:
+       TOML keys must be strings, so `overrides` take another form in config:
 
        .. code-block:: toml
 
@@ -37,17 +37,15 @@ class BitmaskTransformer(_Transformer[IdType]):
             { id = 1, override = "override-for-id=1" },
           ]
 
-       Key names must match exactly, and IDs may not be repeated. For more information about TOML configuration, see
-       :ref:`translator-config-transform`.
+       Key names must match exactly, and IDs may not repeat. See :ref:`translator-config-transform`.
 
     Args:
         joiner: A string used to join bitmask flag labels.
-        overrides: A dict ``{id: translation}``. Use to add or override the translation source.
+        overrides: A dict ``{id: translation}`` that adds to or overrides the translation source.
         force_decomposition: If ``True``, ignore composite values in the translation source.
-        force_real_translations: If ``True``, convert :class:`~id_translation.offline.MagicDict` instances to plain
-            ``dict`` using the :attr:`MagicDict.real <id_translation.offline.MagicDict.real>` attribute. Results such as
-            ``'<Failed: id=2> & 4:name-of-4'`` are possible when ``False``, and will be considered hits by
-            :meth:`translate(max_fails \< 1) <id_translation.Translator.translate>` calls.
+        force_real_translations: If ``True``, compose from :attr:`MagicDict.real <id_translation.offline.MagicDict.real>`
+            only. If ``False``, results such as ``'<Failed: id=2> & 4:name-of-4'`` are possible, and count as hits for
+            :meth:`translate(max_fails \< 1) <id_translation.Translator.translate>`.
 
     Examples:
         Basic usage.
@@ -65,8 +63,8 @@ class BitmaskTransformer(_Transformer[IdType]):
         >>> tra.translate((0b000, 0b101, 8), names="bitmasks")
         ('NOT_SET', '1:name-of-1 & 4:name-of-4', 'OVERFLOW!')
 
-        Note that ``0='NOT_SET'`` was translated even though it's not in the ``data``, and that ``8='0b1000'`` was
-        replaced by ``'OVERFLOW!'``, as per the overrides specified for the transformer.
+        The overrides translated ``0`` although it is not in the ``data``, and replaced ``8='0b1000'`` with
+        ``'OVERFLOW!'``.
 
         Implication of setting ``force_real_translations=False``.
 
@@ -75,12 +73,11 @@ class BitmaskTransformer(_Transformer[IdType]):
         >>> tra.translate((5, 6), names="bitmasks", max_fails=0.0)
         ('1:name-of-1 & 4:name-of-4', '<Failed: id=2> & 4:name-of-4')
 
-        The translation "succeeded", even though ``max_fails=0.0`` and ``6 = '<Failed: id=2> & 4:name-of-4'`` was only a
-        partial success. This would've raised
-        :class:`an error <id_translation.exceptions.TooManyFailedTranslationsError>` if `force_real_translations` was
-        not set. The transformer adds :attr:`~id_translation.offline.MagicDict.real` mappings for all composite IDs, so
-        the :class:`~id_translation.Translator` won't detect any issues when using
-        :meth:`MagicDict.real_contains <id_translation.offline.MagicDict.real_contains>` to verify the results.
+        Translation "succeeded" despite ``max_fails=0.0``, although ``6`` was only a partial success; the default
+        ``force_real_translations=True`` would have raised
+        :class:`~id_translation.exceptions.TooManyFailedTranslationsError`. The transformer adds
+        :attr:`~id_translation.offline.MagicDict.real` mappings for all composite IDs, which
+        :meth:`MagicDict.real_contains <id_translation.offline.MagicDict.real_contains>` then counts as hits.
     """
 
     TomlOverrideRecord: TypeAlias = TomlOverrideRecord  # Reexport - part of API/docs.
@@ -159,14 +156,12 @@ class BitmaskTransformer(_Transformer[IdType]):
     def decompose_bitmask(cls, i: int, /) -> list[int]:
         """Decompose a bitmask into powers of two.
 
-        If `i` is not :attr:`decomposable <id_translation.transform.BitmaskTransformer.is_decomposable>`, an empty list
-        is returned.
-
         Args:
             i: Any integer.
 
         Returns:
-            A decomposition of `i` into powers of two.
+            The powers of two in `i`, or an empty list if `i` is not
+            :attr:`decomposable <id_translation.transform.BitmaskTransformer.is_decomposable>`.
         """
         if not cls.is_decomposable(i):
             return []
@@ -183,13 +178,11 @@ class BitmaskTransformer(_Transformer[IdType]):
     def is_decomposable(cls, i: int, /) -> bool:
         """Check if `i` is decomposable into bitmask values.
 
-        An integer `i` is decomposable if and only if `i > 2`, and `i` is not a power of two.
-
         Args:
             i: Any integer.
 
         Returns:
-            ``True`` if `i` is decomposable into powers of two.
+            ``True`` iff ``i > 2`` and `i` is not a power of two.
         """
         return i > 2 and ((i & (-i)) != i)  # noqa: PLR2004
 

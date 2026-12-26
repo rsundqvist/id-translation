@@ -34,7 +34,7 @@ class DaskIO(_DataStructureIO[DaskT, str, _tt.SourceType, _tt.IdType]):
     :meth:`~id_translation.dio.DataStructureIO.register` to use it.
 
     Args:
-        missing_as_nan: If set, unknown IDs will be `NaN`. Forwarded to
+        missing_as_nan: If ``True``, unknown IDs become `NaN`. Forwarded to
             :class:`~id_translation.dio.integration.pandas.PandasIO`.
         as_category: Set `dtype='category'` in the result. Forwarded to
             :class:`~id_translation.dio.integration.pandas.PandasIO`.

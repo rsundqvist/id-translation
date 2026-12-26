@@ -13,31 +13,27 @@ class Transformer(_t.Protocol[_IdType]):
 
     .. warning::
 
-       The :meth:`~id_translation.transform.types.Transformer.update_ids`-method is **not** called when the
-       :class:`~id_translation.Translator` is working offline.
+       :meth:`~id_translation.transform.types.Transformer.update_ids` is **not** called when the
+       :class:`~id_translation.Translator` is offline.
 
-    Transformers are persistent entities; state kept between calls survives for as long as the owner does. The
-    :class:`~id_translation.Translator` is the owner; see
+    Transformers live as long as their owner, the :class:`~id_translation.Translator`; see
     :meth:`Translator.register_transformer() <id_translation.Translator.register_transformer>` and the
-    :ref:`transformation-primer`. See the :class:`~id_translation.transform.BitmaskTransformer` for a concrete
-    example. Concurrent translations may call a transformer's methods from several threads at once.
+    :ref:`transformation-primer`. :class:`~id_translation.transform.BitmaskTransformer` is a concrete example.
+    Concurrent translations may call a transformer from several threads at once.
 
     .. important::
 
-       Implementations should be **idempotent**; methods are not paired.
-
-    A single :meth:`~id_translation.transform.types.Transformer.update_ids` call may be followed by any number of
-    :meth:`~id_translation.transform.types.Transformer.update_translations` calls, e.g. when working offline or
-    when ``max_fails<1`` is set.
+       Implementations should be **idempotent**; methods are not paired. One
+       :meth:`~id_translation.transform.types.Transformer.update_ids` call may be followed by any number of
+       :meth:`~id_translation.transform.types.Transformer.update_translations` calls, e.g. offline or with
+       ``max_fails<1``.
     """
 
     def update_ids(self, ids: set[_IdType], /) -> None:
-        """Transform a source-to-ids mapping dict.
-
-        Called just before IDs are fetched from the source.
+        """Adjust the IDs about to be fetched from one source, in place.
 
         Args:
-            ids: A collection of IDs from the `source`.
+            ids: IDs about to be fetched.
         """
 
     def update_translations(self, translations: dict[_IdType, str], /) -> None:
@@ -46,7 +42,7 @@ class Transformer(_t.Protocol[_IdType]):
         Called by the :class:`~id_translation.offline.MagicDict` during initialization.
 
         Args:
-            translations: A dict of real translations ``{id: translation_string}``.
+            translations: A dict ``{id: translation}`` of real translations.
         """
 
     def try_add_missing_key(
@@ -58,12 +54,11 @@ class Transformer(_t.Protocol[_IdType]):
     ) -> None:
         """Attempt to create and add a translation for an unknown ID.
 
-        Callback function used by :class:`~id_translation.offline.MagicDict` whenever an unknown ID is requested.
+        Called by :class:`~id_translation.offline.MagicDict` when an unknown ID is requested.
 
         Args:
-            key: An ID which is not present in the `translations`.
-            translations: A mutable mapping of translations. Typically, the :class:`~id_translation.offline.MagicDict`
-                caller itself.
+            key: An ID missing from `translations`.
+            translations: The translations; typically the calling :class:`~id_translation.offline.MagicDict`.
         """
 
 

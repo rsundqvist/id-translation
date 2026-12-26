@@ -11,17 +11,13 @@ class Format:
 
     Translation formats are similar to regular f-strings, with two important exceptions:
 
-    1. Positional placeholders (``'{}'``) may not be used; correct form is ``'{placeholder-name}'``.
-    2. Placeholders surrounded by ``'[]'`` denote an optional element. Optional elements are rendered...
-
-       * Only if `all` of its placeholders are defined.
-       * Without delimiting brackets.
-       * As literal text (with brackets) if there is no placeholder in the block.
+    1. Positional placeholders (``'{}'``) are not allowed; use ``'{placeholder-name}'``.
+    2. Placeholders in ``'[]'`` form an optional element, rendered only if all of its placeholders are defined, and
+       without the brackets. A block without placeholders is literal text, brackets included.
 
     .. hint::
 
-       Double the wanted bracket character to render as a literal, analogous to ``'{{'`` and ``'}}'`` in plain Python
-       f-strings. See the example below for a demonstration.
+       Double a bracket to render it literally, like ``'{{'`` and ``'}}'`` in plain f-strings.
 
     Args:
         fmt: A translation fstring.
@@ -29,15 +25,13 @@ class Format:
     Examples:
         **Basic usage**
 
-        Formats are created by passing a single ``str`` arguments, as described above.
-
         >>> Format(Format.DEFAULT)
-        "Format('{id}:{name}')"
+        Format('{id}:{name}')
         >>> Format(Format.DEFAULT).fstring().format(id=1, name="First")
         '1:First'
 
-        Using :meth:`Format.fstring <id_translation.offline.Format.fstring>` and :py:meth:`str.format` is flexible but
-        verbose. Formats can be applied either through :meth:`Format.format <id_translation.offline.Format.format>`...
+        Rather than :meth:`Format.fstring <id_translation.offline.Format.fstring>` and :py:meth:`str.format`, apply a
+        format through :meth:`Format.format <id_translation.offline.Format.format>`...
 
         >>> fmt = Format(Format.DEFAULT_FAILED)
         >>> fmt.format(id=1, name="First")
@@ -47,46 +41,41 @@ class Format:
         >>> fmt(id=1, name="First")
         '<Failed: id=1>'
 
-        Using either convenience method will use as many placeholders as possible.
+        Both use as many placeholders as possible, and ignore unknown ones.
 
         >>> fmt = Format(Format.DEFAULT)
         >>> fmt.placeholders
-        "('id', 'name')"
+        ('id', 'name')
         >>> fmt(id=1, name="First")
         '1:First'
         >>> fmt(id=1, name="First", unknown=20.19)
         '1:First'
 
-        Unknown placeholders are simply ignored.
-
         **Optional placeholders**
 
-        A format string using literal angle brackets and an optional element.
+        A format string using literal square brackets and an optional element.
 
         >>> from id_translation.offline import Format
         >>> fmt = Format("{id}:[[{name}]][, nice={is_nice}]")
 
-        The ``Format`` class when used directly only returns required placeholders by default...
+        Without arguments, :meth:`~id_translation.offline.Format.fstring` returns only the required placeholders...
 
         >>> fmt.fstring()
         '{id}:[{name}]'
         >>> fmt(id=0, name="Tarzan")
         '0:[Tarzan]'
 
-        ...but the :attr:`~id_translation.offline.Format.placeholders` attribute can be used to retrieve all placeholders, required and optional:
+        ...but :attr:`~id_translation.offline.Format.placeholders` lists all of them, required and optional:
 
         >>> fmt.placeholders
         ('id', 'name', 'is_nice')
         >>> fmt(id=1, name="Morris", is_nice=True)
         '1:[Morris], nice=True'
 
-    The :class:`~id_translation.Translator` will automatically add optional placeholders, if they are present in the
-    source.
+    The :class:`~id_translation.Translator` adds optional placeholders that the source has.
 
     .. note::
-       Python format specifications and conversions are preserved.
-
-    This is especially useful for long values such as UUIDs.
+       Python format specifications and conversions are preserved, which helps with long values such as UUIDs.
 
     >>> from uuid import UUID
     >>> uuid = UUID("550e8400-e29b-41d4-a716-446655440000")
@@ -113,10 +102,10 @@ class Format:
         """Apply the format.
 
         Args:
-            **placeholders: Values to use for formatting.
+            **placeholders: Values to format with.
 
         Returns:
-            Formatting using `placeholders`.
+            The formatted string.
         """
         return self.fstring(placeholders, positional=False).format_map(placeholders)
 
@@ -126,12 +115,11 @@ class Format:
         """Create a format string for the given placeholders.
 
         Args:
-            placeholders: Keys to keep. Passing ``None`` is equivalent to passing
-                :attr:`~id_translation.offline.Format.required_placeholders`.
+            placeholders: Keys to keep. Default is :attr:`~id_translation.offline.Format.required_placeholders`.
             positional: If ``True``, remove names to return a positional fstring.
 
         Returns:
-            An fstring with optional elements removed unless included in `placeholders`.
+            An fstring without the optional elements that `placeholders` does not cover.
 
         Raises:
             KeyError: If required placeholders are missing.
@@ -151,14 +139,13 @@ class Format:
         return "".join(e.positional_part if positional else e.part for e in filter(predicate, self._elements))
 
     def partial(self, defaults: Mapping[str, Any]) -> Self:
-        """Get a partially formatted :meth:`~id_translation.offline.Format.fstring`.
+        """Substitute values for some placeholders.
 
         Args:
-            defaults: Keys which should be replaced with real values. Keys which are **not** part of `defaults` will be
-                left as-is.
+            defaults: Values ``{placeholder: value}`` to substitute. Other placeholders are left as is.
 
         Returns:
-            A partially formatted fstring.
+            A new ``Format`` with `defaults` substituted.
         """
         new_fmt = Element.parse_block(self._fmt, defaults=defaults).parsed_block
         cls = type(self)
@@ -206,8 +193,7 @@ class Format:
             >>> Format(fmt).placeholder_attributes
             {'id': {'__class__'}, 'name': {'__class__.does_not_exist'}}
 
-            The ``Format`` does not validate properties, so this will raise an :class:`AttributeError` when translation
-            strings are created.
+            Attributes are not validated; ``does_not_exist`` raises :class:`AttributeError` when translations are made.
 
             Nested attributes and mixed indexing.
 
@@ -221,7 +207,7 @@ class Format:
             >>> {k: sorted(v) for k, v in Format(fmt).placeholder_attributes.items()}
             {'a': ['[0][1]'], 'b': ['c[2].d']}
 
-            As seen above, indexing on the placeholder itself adds a level to the attribute path.
+            Indexing the placeholder itself adds a level to the attribute path.
         """
         rv: PlaceholderAttributes = {}
         for e in self._elements:

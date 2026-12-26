@@ -64,11 +64,11 @@ class Element:
 
     @classmethod
     def make(cls, fmt: str, in_optional_block: bool) -> "Element":
-        """Create an ``Element`` from an input string `s`.
+        """Create an ``Element`` from an input string.
 
         Args:
             fmt: Input data.
-            in_optional_block: Flag indicating whether `s` was found inside an optional block.
+            in_optional_block: Whether `fmt` was found inside an optional block.
 
         Returns:
             A new ``Element``.
@@ -93,35 +93,29 @@ class Element:
 
         .. hint::
 
-           With `defaults`, the value of the
+           With `defaults`, the
            :attr:`ParseBlockResult.parsed_block <id_translation.offline.parse_format_string.ParseBlockResult.parsed_block>`
-           is more or less what you'd expect if the built-in :py:meth:`str.format_map`-method allowed missing keys.
-
-        Anonymous fields are not permitted.
+           is roughly what :py:meth:`str.format_map` would give if it allowed missing keys.
 
         ..
            >>> from uuid import UUID
 
         Output with ``defaults == None``:
-            When `defaults` are ``None``, placeholder names are stripped from the
-            :attr:`~id_translation.offline.parse_format_string.ParseBlockResult.parsed_block`.
+            Placeholder names are stripped, in order, from the
+            :attr:`~id_translation.offline.parse_format_string.ParseBlockResult.parsed_block` and returned as
+            :attr:`ParseBlockResult.placeholders <id_translation.offline.parse_format_string.ParseBlockResult.placeholders>`.
 
             >>> block, placeholders, _ = Element.parse_block("{id!s:.8}:{name!r}")
             >>> print(f"{block=} has {placeholders=}")
             block='{!s:.8}:{!r}' has placeholders=['id', 'name']
-
-            Field names in `block` are returned as
-            :attr:`ParseBlockResult.placeholders <id_translation.offline.parse_format_string.ParseBlockResult.placeholders>`,
-            in the order in which they appeared in the input `block`. The field names of
-            :attr:`~id_translation.offline.parse_format_string.ParseBlockResult.parsed_block` will be anonymous.
-
             >>> block.format(UUID(int=10**38), "Morran Borran")
             "4b3b4ca8:'Morran Borran'"
 
         Output with ``defaults != None``:
-            When `defaults` are given, all placeholders in the `block` which are present in the `defaults` are
-            replaced with ``defaults[field_name]`` in the
-            :attr:`~id_translation.offline.parse_format_string.ParseBlockResult.parsed_block`.
+            Placeholders in `defaults` are replaced by their values in the
+            :attr:`~id_translation.offline.parse_format_string.ParseBlockResult.parsed_block`. The rest stay as named
+            fields, and are returned as
+            :attr:`~id_translation.offline.parse_format_string.ParseBlockResult.placeholders`.
 
             >>> block, placeholders, _ = Element.parse_block(
             ...     "{id!s:.8}:{name!r}",
@@ -129,11 +123,6 @@ class Element:
             ... )
             >>> print(f"{block=} has {placeholders=}")
             block="{id!s:.8}:'Morran Borran'" has placeholders=['id']
-
-            Field names without defaults will be present both in
-            :attr:`~id_translation.offline.parse_format_string.ParseBlockResult.placeholders`, and as named fields in
-            the :attr:`~id_translation.offline.parse_format_string.ParseBlockResult.parsed_block`.
-
             >>> block.format(id=UUID(int=10**38))
             "4b3b4ca8:'Morran Borran'"
 
@@ -259,8 +248,7 @@ def get_elements(fmt: str) -> list[Element]:  # noqa: PLR0912
         A list of parsed elements.
 
     Raises:
-        ~id_translation.offline.parse_format_string.BadDelimiterError: For unbalanced optional block delimitation
-            characters.
+        ~id_translation.offline.parse_format_string.BadDelimiterError: For unbalanced optional-block delimiters.
     """
     if not fmt:
         return [Element("", [], required=True, positional_part="")]

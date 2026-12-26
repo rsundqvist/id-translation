@@ -14,13 +14,11 @@ _EMPTY_CHAIN = "Transformer chain is empty; pass a transformer, a non-empty sequ
 class TransformerStack(_Transformer[_IdType]):
     """Ordered composition of :class:`~id_translation.transform.types.Transformer` instances.
 
-    All ``Transformer`` methods delegate to each member in the given order. Later members see, and may overwrite,
-    changes made by the members before them. Repeating a member emits a warning; every member runs, so it is applied
-    multiple times. Members are matched by identity, then by ``__eq__``. See :ref:`transformation-primer-chaining` for
-    how a ``Translator`` builds one.
+    Every ``Transformer`` method delegates to each member in order, so later members see, and may overwrite, earlier
+    changes. A repeated member (matched by identity, then ``__eq__``) emits a warning and runs each time. See
+    :ref:`transformation-primer-chaining` for how a ``Translator`` builds one.
 
-    A stack is hashable only if all of its members are; a member that implements ``__eq__`` without ``__hash__`` is
-    unhashable, and hashing a stack containing one raises :class:`TypeError`, as it would for a ``tuple``.
+    Hashable only if every member is; otherwise hashing raises :class:`TypeError`, as for a ``tuple``.
 
     .. seealso::
 
@@ -30,7 +28,7 @@ class TransformerStack(_Transformer[_IdType]):
         *transformers: Transformers to invoke in order. Nested stacks are flattened.
 
     Raises:
-        ValueError: If no members are given; an empty stack is a silent no-op.
+        ValueError: If no members are given.
     """
 
     def __init__(self, *transformers: _Transformer[_IdType]) -> None:
@@ -129,7 +127,7 @@ def as_transformer(value: _Transformer[_IdType] | _abc.Sequence[_Transformer[_Id
         value: A :class:`~id_translation.transform.types.Transformer`, or a sequence of them to chain in order.
 
     Returns:
-        `value` itself when it is a single transformer or a one-element sequence, otherwise a ``TransformerStack``.
+        `value` itself, or the only element of a one-element sequence, otherwise a ``TransformerStack``.
 
     Raises:
         ValueError: If `value` is an empty sequence.

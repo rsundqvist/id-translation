@@ -43,20 +43,20 @@ def resolve_io(
     """Get an IO instance for `arg`.
 
     Args:
-        arg: An argument to get IO for.
-        io_kwargs: Keyword arguments for the IO class (e.g. :class:`~id_translation.dio.integration.pandas.PandasIO`).
+        arg: Data to get IO for.
+        io_kwargs: Arguments for the IO class, e.g. :class:`~id_translation.dio.integration.pandas.PandasIO`.
         task_id: Used for logging. Passed to the IO class if its constructor has a `task_id` parameter, unless
             `io_kwargs` sets it.
 
     Returns:
-        A data structure IO instance for `arg`.
+        A :class:`~id_translation.dio.DataStructureIO` instance for `arg`.
 
     Raises:
-        ~id_translation.dio.exceptions.UntranslatableTypeError: If no suitable IO implementation could be found.
+        ~id_translation.dio.exceptions.UntranslatableTypeError: If no registered implementation handles `arg`.
         ~id_translation.dio.exceptions.DataStructureIOError: If a `priority` change awaits a ``register()`` or
             ``unregister()`` call (see the :ref:`priority rules <io-priority>`).
-        Exception: Whatever the resolved IO class raises, if construction with `io_kwargs` fails. See the
-            :envvar:`ID_TRANSLATION_SUPPRESS_IO_KWARGS_ERRORS` variable to downgrade this to a logged warning instead.
+        Exception: Whatever the IO class raises when constructed with `io_kwargs`.
+            :envvar:`ID_TRANSLATION_SUPPRESS_IO_KWARGS_ERRORS` downgrades this to a logged warning.
 
     See Also:
         The :func:`~id_translation.dio.register_io` function.
@@ -65,10 +65,7 @@ def resolve_io(
 
 
 def get_resolution_order() -> list[AnyIoType]:
-    """Returns known :class:`~id_translation.dio.DataStructureIO` implementations in the correct resolution order.
-
-    Returns:
-        A list of IO implementations sorted by rank.
+    """Return a list of the registered :class:`~id_translation.dio.DataStructureIO` implementations in resolution order.
 
     Raises:
         ~id_translation.dio.exceptions.DataStructureIOError: If a `priority` change awaits a ``register()`` or
@@ -80,10 +77,9 @@ def get_resolution_order() -> list[AnyIoType]:
 def unregister_io(io: AnyIoType) -> None:
     """Disable an IO implementation.
 
-    An implementation found by discovery, bundled or named by an entrypoint, stays known, so that
-    :func:`~id_translation.dio.register_io` can enable it again. Any other is forgotten. Of any sequence of
-    ``register_io`` and ``unregister_io`` calls for the same implementation, the last one wins. Thread safe; see
-    :ref:`thread-safety`.
+    A discovered implementation (bundled, or named by an entrypoint) stays known, so that
+    :func:`~id_translation.dio.register_io` can enable it again; any other is forgotten. The last of any
+    ``register_io`` and ``unregister_io`` calls for an implementation wins. Thread safe; see :ref:`thread-safety`.
 
     Args:
         io: A :class:`~id_translation.dio.DataStructureIO` type.
@@ -94,22 +90,22 @@ def unregister_io(io: AnyIoType) -> None:
 def register_io(io: AnyIoType) -> None:
     """Enable an IO implementation.
 
-    Classes are polled through :meth:`DataStructureIO.handles_type <id_translation.dio.DataStructureIO.handles_type>` in
-    the order given by :attr:`DataStructureIO.priority <id_translation.dio.DataStructureIO.priority>`. Of any
-    sequence of ``register_io`` and ``unregister_io`` calls for the same implementation, the last one wins. Thread
-    safe; see :ref:`thread-safety`.
+    Implementations are polled through
+    :meth:`DataStructureIO.handles_type <id_translation.dio.DataStructureIO.handles_type>` in
+    :attr:`DataStructureIO.priority <id_translation.dio.DataStructureIO.priority>` order. The last of any
+    ``register_io`` and ``unregister_io`` calls for an implementation wins. Thread safe; see :ref:`thread-safety`.
 
     Args:
-        io: A :class:`~id_translation.dio.DataStructureIO` type
+        io: A :class:`~id_translation.dio.DataStructureIO` type.
     """
     _get_repository().register(io)
 
 
 def is_registered(io: AnyIoType) -> bool:
-    """Return IO implementation registration status.
+    """Return whether `io` is registered.
 
-    Returns ``False`` for an opt-in implementation that has not been registered, after
-    :func:`~id_translation.dio.unregister_io`, and for an implementation that is not known to the registry.
+    ``False`` for an opt-in implementation that has not been registered, after :func:`~id_translation.dio.unregister_io`,
+    and for an implementation unknown to the registry.
 
     Args:
         io: A :class:`~id_translation.dio.DataStructureIO` type.
@@ -124,11 +120,9 @@ def is_registered(io: AnyIoType) -> bool:
 def reload_integrations() -> None:
     """Discard the registry and rebuild it, enabling all but the opt-in integrations.
 
-    Loads entrypoints in the :const:`{_ENTRYPOINT_GROUP!r} <id_translation.dio.ENTRYPOINT_GROUP>` entrypoint group
-    (see :py:func:`importlib.metadata.entry_points` for details).
-
-    Will skip integrations that raise :class:`ModuleNotFoundError` when loaded. Any other :class:`ImportError`
-    (e.g. a circular import) propagates instead.
+    Loads the :const:`{_ENTRYPOINT_GROUP!r} <id_translation.dio.ENTRYPOINT_GROUP>` entrypoints (see
+    :py:func:`importlib.metadata.entry_points`), skipping integrations that raise :class:`ModuleNotFoundError`. Any
+    other :class:`ImportError` propagates.
 
     Raises:
         TypeError: If an integration does not inherit from :class:`~id_translation.dio.DataStructureIO`.
@@ -137,8 +131,8 @@ def reload_integrations() -> None:
             integrations, e.g. by an entrypoint module at import time.
 
     Notes:
-        Integrations are loaded on first use, so calling this is only needed to pick up changes made since. Every
-        earlier :func:`~id_translation.dio.register_io` and :func:`~id_translation.dio.unregister_io` call is discarded.
+        Integrations load on first use, so this is only needed to pick up later changes. Every earlier
+        :func:`~id_translation.dio.register_io` and :func:`~id_translation.dio.unregister_io` call is discarded.
     """
     _get_repository(reset=True)
 

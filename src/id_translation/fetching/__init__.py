@@ -1,22 +1,22 @@
 """Fetching of translation data.
 
 Composite:
-    * :class:`~id_translation.fetching.MultiFetcher`: Solution for using multiple simple fetchers, e.g. multiple databases or file-system
-      locations. Or a combination thereof!
+    * :class:`~id_translation.fetching.MultiFetcher`: Combines simple fetchers, e.g. several
+      databases and file-system locations.
 
 Simple fetchers:
     * :class:`~id_translation.fetching.SqlFetcher`: Fetching from a single SQL database or schema.
-    * :class:`~id_translation.fetching.PandasFetcher`: File-system fetching based on pandas read-functions. Valid URL schemes include http, ftp,
-      s3, gs, and file.
-    * :class:`~id_translation.fetching.MemoryFetcher`: In-memory solution, used primarily for testing.
+    * :class:`~id_translation.fetching.PandasFetcher`: File-system fetching with pandas read functions. Valid URL
+      schemes include http, ftp, s3, gs, and file.
+    * :class:`~id_translation.fetching.MemoryFetcher`: In-memory data, primarily for testing.
 
 Base fetchers:
-    * :class:`~id_translation.fetching.Fetcher`: Top-level interface definition. Base for all fetching implementations.
+    * :class:`~id_translation.fetching.Fetcher`: The interface all fetchers implement.
     * :class:`~id_translation.fetching.AbstractFetcher`: Implements high-level operations such as
       :ref:`placeholder mapping <placeholder-mapping>`.
 
-Keyword arguments of the base class are given by
-:class:`~id_translation.fetching.AbstractFetcherParams`, for use with :class:`~typing.Unpack`.
+Keyword arguments of the base class are given by :class:`~id_translation.fetching.AbstractFetcherParams`, for use with
+:class:`~typing.Unpack`.
 
 Fetchers may have additional dependencies.
 """

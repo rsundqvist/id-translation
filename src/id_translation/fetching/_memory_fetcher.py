@@ -16,22 +16,21 @@ if TYPE_CHECKING:
 class MemoryFetcher(AbstractFetcher[SourceType, IdType]):
     """Fetch from memory.
 
-    This is essentially a thin wrapper for the :class:`~id_translation.offline.types.PlaceholderTranslations` class.
+    A thin wrapper around :class:`~id_translation.offline.types.PlaceholderTranslations`.
 
     Args:
-        data: A dict ``{source: data_for_source}``. Each per-source value may be anything accepted by
-            :meth:`PlaceholderTranslations.make <id_translation.offline.types.PlaceholderTranslations.make>`:
+        data: A dict ``{source: data}``, where each value is anything
+            :meth:`PlaceholderTranslations.make <id_translation.offline.types.PlaceholderTranslations.make>` accepts:
 
             * ``{id: label}`` -- the simplest form; one label per ID.
             * ``{placeholder: [values, ...]}`` -- column-oriented; use this for multiple placeholders.
             * A :class:`pandas.DataFrame`.
             * A ready-made :class:`~id_translation.offline.types.PlaceholderTranslations`.
 
-            The first two forms are plain dicts, so they may be written directly in TOML configuration as
-            ``[fetching.MemoryFetcher.data.<source>]``-sections (see :ref:`translator-config-fetching`).
-        return_all: If ``True``, return every ID and placeholder of a source instead of only the requested ones.
-            Translations then include IDs that were not asked for, e.g. as extra categories when translating to a
-            categorical ``dtype``.
+            The dict forms may be written directly in TOML as ``[fetching.MemoryFetcher.data.<source>]``-sections
+            (see :ref:`translator-config-fetching`).
+        return_all: If ``True``, return every ID and placeholder of a source, not only the requested ones. Unrequested
+            IDs then show up e.g. as extra categories in a categorical ``dtype``.
         **kwargs: See :class:`~id_translation.fetching.AbstractFetcher`.
 
     Every source must have an ID column: :meth:`~id_translation.fetching.AbstractFetcher.initialize_sources` raises

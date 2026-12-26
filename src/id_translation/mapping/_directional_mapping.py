@@ -17,13 +17,11 @@ class DirectionalMapping(Generic[HL, HR]):  # noqa: PLW1641
         cardinality: Explicit cardinality. Derive if ``None``.
         left_to_right: A left-to-right mapping of elements.
         right_to_left: A right-to-left mapping of elements.
-        _verify: If ``False``, input checks are disabled. Intended for internal use.
 
     Raises:
         ValueError: If both of `left_to_right` and `right_to_left` are ``None``.
-        ValueError: If verification of two-sided input fails, and ``verify=True``.
-        ~id_translation.mapping.exceptions.CardinalityError: If explicit `cardinality` <
-            :attr:`~id_translation.mapping.DirectionalMapping.cardinality`, and ``verify=True``.
+        ValueError: If verification of two-sided input fails.
+        ~id_translation.mapping.exceptions.CardinalityError: If the data does not fit an explicit `cardinality`.
     """
 
     def __init__(
@@ -43,11 +41,7 @@ class DirectionalMapping(Generic[HL, HR]):  # noqa: PLW1641
 
     @property
     def cardinality(self) -> Cardinality:
-        """Cardinality with which this mapping was created.
-
-        Returns:
-            Cardinality with which this mapping was created.
-        """
+        """Cardinality with which this mapping was created."""
         return self._cardinality
 
     @property
@@ -72,11 +66,7 @@ class DirectionalMapping(Generic[HL, HR]):  # noqa: PLW1641
 
     @property
     def reverse(self) -> "DirectionalMapping[HR, HL]":
-        """Reverse the mapping by swapping the sides.
-
-        Returns:
-            A copy with data identical to the calling instance, but with sides inversed compared to the caller.
-        """
+        """A :class:`~id_translation.mapping.DirectionalMapping` copy with the sides swapped."""
         return DirectionalMapping(
             self.cardinality.inverse,
             left_to_right=self._right_to_left.copy(),
@@ -85,10 +75,7 @@ class DirectionalMapping(Generic[HL, HR]):  # noqa: PLW1641
         )
 
     def flatten(self) -> dict[HL, HR]:
-        """Return a flattened version of self as a dict.
-
-        Returns:
-            A dict ``{left: right}``.
+        """Return a flattened ``{left: right}`` dict.
 
         Raises:
             ~id_translation.mapping.exceptions.CardinalityError: If cardinality is not
@@ -108,10 +95,10 @@ class DirectionalMapping(Generic[HL, HR]):  # noqa: PLW1641
             exclude: If ``True``, return everything **except** the given elements.
 
         Returns:
-            A new Mapping for the selection.
+            A new instance with the selected elements.
 
         Raises:
-            KeyError: If any of the chosen elements do not exist and ``exclude=False``.
+            KeyError: If ``exclude=False`` and an element is unknown.
         """
         return DirectionalMapping(None, left_to_right=_select(elements, self._left_to_right, exclude))
 
@@ -123,10 +110,10 @@ class DirectionalMapping(Generic[HL, HR]):  # noqa: PLW1641
             exclude: If ``True``, return everything **except** the given elements.
 
         Returns:
-            A new instance for the selection.
+            A new instance with the selected elements.
 
         Raises:
-            KeyError: If any of the chosen elements do not exist and ``exclude=False``.
+            KeyError: If ``exclude=False`` and an element is unknown.
         """
         return DirectionalMapping(None, right_to_left=_select(elements, self._right_to_left, exclude))
 

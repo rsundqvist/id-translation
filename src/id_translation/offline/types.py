@@ -28,9 +28,8 @@ DictMakeTypes = _t.Mapping[str, _Sequence[_t.Any]] | _t.Mapping[_tt.IdType, str]
 class PlaceholderTranslations(_t.Generic[_tt.SourceType]):
     """Matrix of ID translation components returned by fetchers.
 
-    Once placeholder names have been mapped back from the source's own names, one placeholder must be ``id``. A
-    :class:`~id_translation.offline.TranslationMap` built from an instance without one raises
-    :class:`~id_translation.exceptions.MissingIdPlaceholderError`.
+    After placeholder mapping, one placeholder must be ``id``; a :class:`~id_translation.offline.TranslationMap` built
+    without one raises :class:`~id_translation.exceptions.MissingIdPlaceholderError`.
     """
 
     source: _tt.SourceType
@@ -49,11 +48,11 @@ class PlaceholderTranslations(_t.Generic[_tt.SourceType]):
 
     @classmethod
     def make(cls, source: _tt.SourceType, data: "MakeTypes[_tt.SourceType, _tt.IdTypes]") -> _t.Self:
-        """Try to make an instance from arbitrary input data.
+        """Make an instance from arbitrary input data.
 
         Args:
             source: Source label for the translations.
-            data: Some data to convert to a ``PlaceholderTranslations`` instance.
+            data: Data to convert.
 
         Returns:
             A :class:`~id_translation.offline.types.PlaceholderTranslations` instance.

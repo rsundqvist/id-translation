@@ -33,9 +33,8 @@ class MultiFetcher(Fetcher[SourceType, IdType]):
 
     Args:
         *children: Fetchers to wrap.
-        max_workers: Number of threads to use for fetching. Fetch instructions will be dispatched using a
-             :py:class:`~concurrent.futures.ThreadPoolExecutor`. Individual fetchers will be called at most once per
-             ``fetch()`` or ``fetch_all()`` call made with the ``MultiFetcher``.
+        max_workers: Threads for fetching, in a :py:class:`~concurrent.futures.ThreadPoolExecutor`. Each child is
+            called at most once per ``fetch()`` or ``fetch_all()`` call.
         on_source_conflict: Action to take when multiple fetchers
             :meth:`claim <id_translation.fetching.Fetcher.initialize_sources>` the same source.
         fetcher_discarded_log_level: Level used when discarding :attr:`~id_translation.fetching.Fetcher.optional`
@@ -145,10 +144,7 @@ class MultiFetcher(Fetcher[SourceType, IdType]):
         return fid
 
     def get_transformer(self, source: SourceType) -> Transformer[IdType] | Sequence[Transformer[IdType]] | None:
-        """Delegate to the child that serves `source` after source conflict resolution.
-
-        Returns ``None`` for sources that no child serves, as the base implementation does.
-        """
+        """Delegate to the child that won `source`, or return ``None`` if no child serves it."""
         self.initialize_sources()
 
         if source not in self._source_to_id:
@@ -173,24 +169,24 @@ class MultiFetcher(Fetcher[SourceType, IdType]):
     def initialize_sources(self, task_id: int | None = None) -> None:
         """Perform source discovery.
 
-        Perform source discovery for all :attr:`~id_translation.fetching.MultiFetcher.children`, discarding
-        :attr:`optional <id_translation.fetching.Fetcher.optional>` children that raise or do not return any sources
-        when their respective :meth:`Fetcher.initialize_sources <id_translation.fetching.Fetcher.initialize_sources>`
-        methods are called. Configuration errors and broken implementations (a
+        Discovers the sources of all :attr:`~id_translation.fetching.MultiFetcher.children`, discarding
+        :attr:`optional <id_translation.fetching.Fetcher.optional>` children whose
+        :meth:`Fetcher.initialize_sources <id_translation.fetching.Fetcher.initialize_sources>` raises or returns no
+        sources. Configuration errors and broken implementations are raised also for optional children: a
         :class:`~id_translation.mapping.exceptions.MappingError`,
         :class:`~id_translation.fetching.exceptions.DuplicateSourceError` or
         :class:`~id_translation.fetching.exceptions.ImplementationError`, a source missing a required placeholder, or an
-        override naming a column the source lacks) are raised, also for optional children.
+        override naming a column the source lacks.
 
         Args:
             task_id: Used for logging.
 
+        Notes:
+            An optional child whose every source a higher-ranked child serves is discarded too. Later calls do not
+            recover discarded children.
+
         See Also:
             🔑 This is a key event method. See :ref:`key-events` for details.
-
-        Notes:
-            An optional child whose every source a higher-ranked child serves is discarded too.
-            Calling this method multiple times will not recover previously discarded optional child fetchers.
         """
         # Mirrors AbstractFetcher.initialize_sources(); if the duplicated locking logic grows, break it out into one place.
         if self._placeholders is not None:

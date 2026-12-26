@@ -41,20 +41,16 @@ class TranslatorFactory(Generic[NameType, SourceType, IdType]):
     FETCHER_FACTORY: ClassVar[FetcherFactory] = cf.default_fetcher_factory
     """A callable ``(clazz, config) -> Fetcher``.
 
-    Overwrite attribute with your own :attr:`~id_translation.toml.TranslatorFactory.FetcherFactory` implementation to customize.
-    The default creates an :class:`~id_translation.fetching.AbstractFetcher`; a custom factory may create any
+    Overwrite with a :attr:`~id_translation.toml.TranslatorFactory.FetcherFactory` to customize. The default creates an
+    :class:`~id_translation.fetching.AbstractFetcher`; a custom factory may create any
     :class:`~id_translation.fetching.Fetcher`.
 
-    An implementation may raise a :class:`~id_translation.toml.exceptions.ConfigFileError` for a section that breaks its own rules. Any
-    other error, such as an :class:`ImportError` for a missing driver or an :class:`OSError` for a refused connection,
-    propagates as itself, with a hint naming the file.
+    An implementation may raise a :class:`~id_translation.toml.exceptions.ConfigFileError` for a section that breaks
+    its own rules. Any other error propagates as itself, with a hint naming the file.
 
     Args:
         clazz: Name of the fetcher type to create, e.g. ``'SqlFetcher'`` or ``'my.library.SuperFetcher'``.
         config: Keyword arguments for the fetcher: the keys of its section, plus arguments added by the factory.
-
-    Returns:
-        A :class:`~id_translation.fetching.Fetcher` instance.
 
     Raises:
         ~id_translation.toml.exceptions.ConfigFileError: If the default factory is given a `clazz` that cannot be
@@ -70,25 +66,21 @@ class TranslatorFactory(Generic[NameType, SourceType, IdType]):
     MAPPER_FACTORY: ClassVar[MapperFactory] = cf.default_mapper_factory
     """A callable ``(config, for_fetcher) -> Mapper | None``.
 
-    Overwrite attribute with your own :attr:`~id_translation.toml.TranslatorFactory.MapperFactory` implementation to customize.
+    Overwrite with a :attr:`~id_translation.toml.TranslatorFactory.MapperFactory` to customize.
 
-    If ``None`` is returned, a suitable default is used instead. A custom factory skips the default factory's shape
-    checks of the section's contents. For a ``[fetching.mapping]``-section it receives the fetcher defaults (a
-    ``score_function`` and ``overrides``) merged under the section's own keys.
+    ``None`` means a suitable default. A custom factory skips the default factory's shape checks of the section. For a
+    ``[fetching.mapping]``-section, `config` holds the fetcher defaults (a ``score_function`` and ``overrides``),
+    overridden by the section's own keys.
 
     Args:
         config: Keyword arguments for the :class:`~id_translation.mapping.Mapper`.
-        for_fetcher: Flag indicating that the :class:`~id_translation.mapping.Mapper` returned will be used by an
-            :class:`~id_translation.fetching.AbstractFetcher` instance.
-
-    Returns:
-        A :class:`~id_translation.mapping.Mapper` instance or ``None``.
+        for_fetcher: ``True`` if the :class:`~id_translation.mapping.Mapper` is for an
+            :class:`~id_translation.fetching.AbstractFetcher`.
 
     Raises:
         ~id_translation.toml.exceptions.ConfigFileError: If the default factory is given a section it cannot use, e.g.
-            context-specific overrides in ``[translator.mapping]``. An error from the
-            :class:`~id_translation.mapping.Mapper` itself, such as a :class:`TypeError` for an unknown key, propagates
-            as itself.
+            context-specific overrides in ``[translator.mapping]``. Errors from the
+            :class:`~id_translation.mapping.Mapper` itself propagate as themselves.
 
     See Also:
         :ref:`translator-config-mapping`
@@ -100,18 +92,14 @@ class TranslatorFactory(Generic[NameType, SourceType, IdType]):
     TRANSFORMER_FACTORY: ClassVar[TransformerFactory] = cf.default_transformer_factory
     """A callable ``(clazz, config) -> Transformer``.
 
-    Overwrite attribute with your own :attr:`~id_translation.toml.TranslatorFactory.TransformerFactory` implementation to customize.
+    Overwrite with a :attr:`~id_translation.toml.TranslatorFactory.TransformerFactory` to customize.
 
-    An implementation may raise a :class:`~id_translation.toml.exceptions.ConfigFileError` for a section that breaks its own rules. Any
-    other error, such as an :class:`ImportError` for a missing optional dependency, propagates as itself, with a hint
-    naming the file.
+    An implementation may raise a :class:`~id_translation.toml.exceptions.ConfigFileError` for a section that breaks
+    its own rules. Any other error propagates as itself, with a hint naming the file.
 
     Args:
         clazz: Type of :class:`~id_translation.transform.types.Transformer` to create.
         config: Keyword arguments for the transformer class.
-
-    Returns:
-        A :class:`~id_translation.transform.types.Transformer` instance.
 
     Raises:
         ~id_translation.toml.exceptions.ConfigFileError: If `clazz` cannot be imported, or does not create a
@@ -127,14 +115,11 @@ class TranslatorFactory(Generic[NameType, SourceType, IdType]):
     CACHE_ACCESS_FACTORY: ClassVar[CacheAccessFactory] = cf.default_cache_access_factory
     """A callable ``(clazz, config) -> CacheAccess``.
 
-    Overwrite attribute with your own :attr:`~id_translation.toml.TranslatorFactory.CacheAccessFactory` implementation to customize.
+    Overwrite with a :attr:`~id_translation.toml.TranslatorFactory.CacheAccessFactory` to customize.
 
     Args:
         clazz: Type of :class:`~id_translation.fetching.CacheAccess` to create.
         config: Keyword arguments for the cache class.
-
-    Returns:
-        A :class:`~id_translation.fetching.CacheAccess` instance.
 
     Raises:
         ~id_translation.toml.exceptions.ConfigFileError: If `clazz` cannot be imported, or does not create a
@@ -169,7 +154,7 @@ class TranslatorFactory(Generic[NameType, SourceType, IdType]):
 
     @property
     def metaconf(self) -> Metaconf:
-        """Returns the :class:`~id_translation.toml.meta.Metaconf` used by this factory."""
+        """Return the :class:`~id_translation.toml.meta.Metaconf` used by this factory."""
         return self._metaconf
 
     def create(self) -> "Translator[NameType, SourceType, IdType]":
@@ -218,16 +203,13 @@ class TranslatorFactory(Generic[NameType, SourceType, IdType]):
         return ["mapping", *sorted(keywords - from_other_sections)]
 
     def load_toml_file(self, path: str) -> dict[str, Any]:
-        """Read a TOML file from `path` with the current :attr:`Metaconf.env <id_translation.toml.meta.Metaconf.env>` settings.
+        """Read a TOML file with the :attr:`Metaconf.env <id_translation.toml.meta.Metaconf.env>` settings of this factory.
 
         Args:
             path: Path to file.
 
         Returns:
-            A dict parsed from `path`.
-
-        See Also:
-            :func:`~id_translation.toml.load_toml_file`
+            A dict parsed from `path`. See :func:`~id_translation.toml.load_toml_file`.
         """
         env = self.metaconf.env
         return load_toml_file(

@@ -20,17 +20,14 @@ def load_toml_file(
 ) -> dict[str, Any]:
     """Load a TOML file.
 
-    This function reads a TOML file with forced `UTF-8` encoding (as per the standard). It will optionally perform
-    environment variable value interpolation as well and replace matching names in the file (in-memory, the file will
-    not be changed or read more than once).
-
-    For details about the interpolation, see :func:`rics.env.interpolation.replace_in_string`.
+    The file is read as `UTF-8`, as the standard requires. With `allow_interpolation`, environment variables are
+    interpolated in memory; see :func:`rics.env.interpolation.replace_in_string` for details.
 
     Args:
         path: Path to file.
         allow_interpolation: If ``True``, perform env var value interpolation.
+        allow_nested: If ``False``, reject variables in the default value of other variables.
         allow_blank: If ``False``, blank values are considered missing.
-        allow_nested: If ``False``, raise an error if variables are defined within the default value of other variables.
 
     Returns:
         A dict parsed from `path`.

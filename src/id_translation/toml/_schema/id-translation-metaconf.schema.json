@@ -32,7 +32,7 @@
       "properties": {
         "python_version": {
           "type": "string",
-          "description": "Format for the `python_version` equivalence key, e.g. `{v.major}.{v.minor}.{v.micro}`."
+          "description": "Format of the `python` version, with `v=sys.version_info`, e.g. `{v.major}.{v.minor}.{v.micro}`."
         },
         "extra_packages": {
           "type": "array",

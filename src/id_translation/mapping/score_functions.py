@@ -22,12 +22,11 @@ def modified_hamming(
     """Compute hamming distance modified by length ratio, from the back. Score range is ``[0, 1]``.
 
     Args:
-        name: A name that should be mapped one of the sources in `candidates`.
+        name: A name to map to one of the `candidates`.
         candidates: Candidate sources.
-        context: Should be ``None``. Always ignored, exists for compatibility.
+        context: Ignored.
         add_length_ratio_term: If ``True``, the score is multiplied by ``1 / (1 + abs(len(name) - len(candidate)))``.
-        positional_penalty: A penalty applied to prefer earlier `candidates`, according to the formula
-            ``penalty = index(candidate) * positional_penalty``.
+        positional_penalty: Subtract ``index(candidate) * positional_penalty``, to prefer earlier `candidates`.
 
     Examples:
         >>> from id_translation.mapping.score_functions import modified_hamming
@@ -85,17 +84,15 @@ def disabled(
     *,
     strict: bool = True,
 ) -> _Iterable[float]:
-    """Special value to indicate that scoring logic has been disabled.
+    """Score function for override-only mapping.
 
-    This is a workaround to allow users to indicate that the scoring logic is disabled, and that overrides should be
-    used instead. The ``disabled``-function has no special meaning to the mapper, and will be called as any other
-    scoring function.
+    The mapper calls it like any other score function.
 
     Returns:
-        If `strict` is ``False``, negative infinity for all `candidates`, serving as a catch-all removal filter.
+        Negative infinity for all `candidates`, if ``strict=False``.
 
     Raises:
-        ~id_translation.mapping.exceptions.ScoringDisabledError: If `strict` is ``True``.
+        ~id_translation.mapping.exceptions.ScoringDisabledError: If ``strict=True``.
 
     See Also:
         The :ref:`override-only-mapping` documentation.

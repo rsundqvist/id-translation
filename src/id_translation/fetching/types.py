@@ -61,36 +61,30 @@ class PartialCacheHit(_t.Generic[_tt.SourceType, _tt.IdType]):
        Not supported for :attr:`FetchInstruction.fetch_all <id_translation.fetching.types.FetchInstruction.fetch_all>`
        instructions.
 
-    Returning this -- instead of a full :class:`~id_translation.offline.types.PlaceholderTranslations` (complete hit) or
-    ``None`` (miss) -- tells the :class:`~id_translation.fetching.AbstractFetcher` to fetch only the *missing* IDs and
-    merge them with `translations`.
-
-    Fetchers may return more than the requested complement (e.g. a range query). When the fetcher and the cache both
-    hold a row for the same ID, the fetched row wins.
+    Tells the :class:`~id_translation.fetching.AbstractFetcher` to fetch only the *missing* IDs and merge them with
+    `translations`; see :meth:`CacheAccess.load <id_translation.fetching.CacheAccess.load>`. The fetcher may return more
+    than the missing IDs; a fetched row then wins over a cached row for the same ID.
     """
 
     translations: _ot.PlaceholderTranslations[_tt.SourceType]
-    """Cached :class:`~id_translation.offline.types.PlaceholderTranslations`, scoped to the requested IDs.
+    """Cached :class:`~id_translation.offline.types.PlaceholderTranslations` for the requested IDs.
 
-    May be empty (length of :attr:`PlaceholderTranslations.records <id_translation.offline.types.PlaceholderTranslations.records>` is 0) to enforce
-    layout; see :attr:`~id_translation.fetching.types.PartialCacheHit.placeholders`.
+    May have no rows, to set the layout only; see :attr:`~id_translation.fetching.types.PartialCacheHit.placeholders`.
     """
 
     covered: set[_tt.IdType] | None = None
-    """Requested IDs the cache is satisfying.
+    """Requested IDs the cache vouches for.
 
-    Defaults to the IDs present in :attr:`~id_translation.fetching.types.PartialCacheHit.translations` (extracted by the fetcher); set this only to
-    *additionally*
-    vouch for IDs that have no row, e.g. known-missing IDs for negative caching.
+    Default is the IDs in :attr:`~id_translation.fetching.types.PartialCacheHit.translations`; set it to also vouch for
+    IDs that have no row, e.g. known-missing IDs for negative caching.
     """
 
     @property
     def placeholders(self) -> _ot.PlaceholdersTuple:
-        """Layout to fetch the missing IDs with; a thin alias of ``translations.placeholders``.
+        """The placeholder ``tuple`` to fetch the missing IDs with, i.e. ``translations.placeholders``.
 
-        The fetcher fetches the complement using at least these placeholders, so a cache keeps its stored layout
-        cohesive (avoiding a per-request layout split) simply by returning that layout here -- even when `translations`
-        has no rows.
+        The fetcher uses at least these placeholders, so a cache keeps its stored layout by returning it here, even
+        when `translations` has no rows.
         """
         return self.translations.placeholders
 

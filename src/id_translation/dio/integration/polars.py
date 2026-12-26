@@ -25,8 +25,8 @@ class PolarsIO(_dio.DataStructureIO[PolarsT, str, _tt.SourceType, _tt.IdType]):
     """Optional IO implementation for ``polars`` types.
 
     Args:
-        fast: Apply optimizations if ``True``. Can be faster for large amounts of data but is much less flexible.
-            Gains little for a ``polars.Object`` column. With UUID heuristics, only IDs in the ``str(UUID)`` form match.
+        fast: Apply optimizations if ``True``: faster for large data, but much less flexible. Gains little for a
+            ``polars.Object`` column. With UUID heuristics, only IDs in the ``str(UUID)`` form match.
     """
 
     def __init__(
@@ -123,14 +123,12 @@ class PolarsIO(_dio.DataStructureIO[PolarsT, str, _tt.SourceType, _tt.IdType]):
 
     @staticmethod
     def obj_to_str(series: _pl.Series) -> _pl.Series:
-        """Utility method for dtype conversion.
+        """Cast a ``polars.Object`` series to ``polars.String``.
 
-        Will cast ``polars.Object`` to ``polars.String``, which is slow but required for translation. Elements are
-        mapped using the regular builtin ``str`` function, except that missing values such as ``None``, ``NaN`` and
-        ``pandas.NA`` become null.
+        Elements are converted with ``str``, except that missing values (``None``, ``NaN``, ``pandas.NA``) become null.
 
         Returns:
-            A series which does *not* use the ``polars.Object`` dtype. No changes are made if any other dtype is used.
+            The converted series, or `series` itself for any other dtype.
         """
         if series.dtype != _pl.Object:
             return series

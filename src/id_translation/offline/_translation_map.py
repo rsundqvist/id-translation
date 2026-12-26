@@ -29,12 +29,12 @@ class TranslationMap(
 
     Args:
         source_translations: Fetched translations ``{source: PlaceholderTranslations}``.
-        name_to_source: Mappings ``{name: source}``, but may be overridden by the user.
+        name_to_source: Mappings ``{name: source}``.
         fmt: A :class:`~id_translation.offline.Format` specification for translations.
-        default_fmt: Alternative format specification to use instead of `fmt` for fallback translation.
+        default_fmt: Alternative format for fallback translation.
         default_fmt_placeholders: Per-source default placeholder values.
         enable_uuid_heuristics: Improves matching when :py:class:`~uuid.UUID`-like IDs are in use.
-        transformers: A dict ``{source: transformer}`` of initialized
+        transformers: A dict ``{source: transformer}`` of
             :class:`~id_translation.transform.types.Transformer` instances.
 
     Examples:
@@ -56,8 +56,7 @@ class TranslationMap(
 
         **Convert to finished translations.**
 
-        * :meth:`~id_translation.offline.TranslationMap.to_translations` → ``{source: MagicDict}``, where a
-          :class:`~id_translation.offline.MagicDict` is similar to a regular ``dict[IdType, str]``-type dict.
+        * :meth:`~id_translation.offline.TranslationMap.to_translations` → ``{source: MagicDict}``
 
         >>> people = translation_map.to_translations()["people"]
         >>> people
@@ -65,12 +64,10 @@ class TranslationMap(
 
         .. warning::
 
-           The :class:`~id_translation.offline.MagicDict` class is used internally and has a few important
-           differences from the built-in type. Please refer to the :class:`~id_translation.offline.MagicDict` class
-           documentation for details.
+           A :class:`~id_translation.offline.MagicDict` differs from the built-in ``dict`` in a few important ways;
+           see its documentation.
 
-        To convert a :class:`~id_translation.offline.MagicDict` to a regular ``dict``, simply use the dict
-        constructor:
+        The ``dict`` constructor converts it to a regular dict:
 
         >>> dict(people)
         {1999: '1999:Sofia', 1991: '1991:Richard'}
@@ -111,14 +108,7 @@ class TranslationMap(
         self.enable_uuid_heuristics = enable_uuid_heuristics
 
     def to_dicts(self) -> dict[SourceType, dict[str, Sequence[Any]]]:
-        """Get the underlying data used for translations as dicts.
-
-        This is equivalent using :meth:`~id_translation.offline.TranslationMap.to_pandas`, then calling
-        ``DataFrame.to_dict(orient='list')`` on each frame.
-
-        Returns:
-            A dict ``{source: {placeholder: [values...]}}``.
-        """
+        """Return the translation data as a dict ``{source: {placeholder: [values...]}}``."""
         return {applier.source: applier.to_dict() for applier in self._format_appliers.values()}
 
     def _extract_translations(self) -> SourcePlaceholderTranslations[SourceType]:
@@ -129,34 +119,18 @@ class TranslationMap(
             applier._transformer = transformers.get(source)
 
     def to_pandas(self) -> dict[SourceType, "pandas.DataFrame"]:
-        """Get the underlying data used for translations as :class:`pandas.DataFrame`.
-
-        Returns:
-            A dict ``{source: DataFrame}``.
-        """
+        """Return the translation data as a dict ``{source: DataFrame}`` of :class:`pandas.DataFrame`."""
         return {applier.source: applier.to_pandas() for applier in self._format_appliers.values()}
 
     def to_translations(self, fmt: FormatType | None = None) -> dict[SourceType, MagicDict[IdType]]:
         """Create translations for all sources.
 
-        Returned values are of type :class:`~id_translation.offline.MagicDict`. To convert to regular built-in dicts,
-        run
-
-        .. code-block::
-
-           translations = translation_map.to_translations()
-           as_regular_dicts = {
-              source: dict(magic)
-              for source, magic in translations.items()
-           }
-
-        on the returned dict-of-magic-dicts.
-
         Args:
-            fmt: :class:`~id_translation.offline.Format` to use. If ``None``, fall back to init format.
+            fmt: :class:`~id_translation.offline.Format` to use. Default is
+                :attr:`~id_translation.offline.TranslationMap.fmt`.
 
         Returns:
-            A dict of translations ``{source: MagicDict}``.
+            A dict ``{source: MagicDict}``.
         """
         return {source: self._apply(source, fmt, None, name_or_source=source) for source in self.sources}
 
@@ -173,7 +147,7 @@ class TranslationMap(
         Args:
             frames: A dict ``{source: DataFrame}``.
             fmt: A :class:`~id_translation.offline.Format` specification for translations.
-            default_fmt: Alternative format specification to use instead of `fmt` for fallback translation.
+            default_fmt: Alternative format for fallback translation.
 
         Returns:
             A new ``TranslationMap``.
@@ -194,17 +168,19 @@ class TranslationMap(
 
         Args:
             name_or_source: A name or source to translate.
-            fmt: :class:`~id_translation.offline.Format` to use. If ``None``, fall back to init format.
-            default_fmt: Alternative format for default translation. If ``None``, fall back to the init `default_fmt`.
+            fmt: :class:`~id_translation.offline.Format` to use. Default is
+                :attr:`~id_translation.offline.TranslationMap.fmt`.
+            default_fmt: Alternative format for fallback translation. Default is
+                :attr:`~id_translation.offline.TranslationMap.default_fmt`.
 
         Returns:
-            Translations for `name` as a dict ``{id: translation}``.
+            A :class:`~id_translation.offline.MagicDict` ``{id: translation}``.
 
         Raises:
-            KeyError: If trying to translate `name` which is not known.
+            KeyError: If `name_or_source` is unknown.
 
         Notes:
-             This method is called by ``__getitem__``.
+            ``__getitem__`` calls this method.
         """
         source = self.name_to_source.get(name_or_source, name_or_source)  # type: ignore
         return self._apply(source, fmt, default_fmt, name_or_source=name_or_source)
@@ -281,7 +257,7 @@ class TranslationMap(
 
     @property
     def default_fmt(self) -> Format:
-        """Return the format specification to use instead of :attr:`~id_translation.offline.TranslationMap.fmt` for fallback translation."""
+        """Return the :class:`~id_translation.offline.Format` for fallback translation."""
         return self._default_fmt
 
     @default_fmt.setter
@@ -290,7 +266,7 @@ class TranslationMap(
 
     @property
     def default_fmt_placeholders(self) -> InheritedKeysDict[SourceType, str, Any]:
-        """Return the default translations used for `default_fmt_placeholders` placeholders."""
+        """Return the per-source default placeholder values in an :class:`~rics.collections.dicts.InheritedKeysDict`."""
         return self._default_fmt_placeholders
 
     @default_fmt_placeholders.setter
@@ -299,14 +275,7 @@ class TranslationMap(
 
     @property
     def reverse_mode(self) -> bool:
-        """Return reversed mode status flag.
-
-         If set, the mappings returned by :meth:`~id_translation.offline.TranslationMap.apply` (and therefore also
-         ``__getitem__``) are reversed.
-
-        Returns:
-            Reversal status flag.
-        """
+        """If ``True``, :meth:`~id_translation.offline.TranslationMap.apply` and ``__getitem__`` return reversed mappings."""
         return self._reverse_mode
 
     @reverse_mode.setter
@@ -324,7 +293,7 @@ class TranslationMap(
 
     @property
     def transformers(self) -> dict[SourceType, Transformer[IdType]]:
-        """Get a dict ``{source: transformer}`` of :class:`~id_translation.transform.types.Transformer` instances used by this ``TranslationMap``."""
+        """Return the ``{source: transformer}`` dict of :class:`~id_translation.transform.types.Transformer` instances in use."""
         return {
             source: applier.transformer
             for source, applier in self._format_appliers.items()

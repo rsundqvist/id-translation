@@ -24,40 +24,22 @@ class EnvConf:
 
     @classmethod
     def from_dict(cls, config: dict[str, bool]) -> Self:
-        """Construct environment interpolation configuration object from a dict.
-
-        Args:
-            config: Dict representation of an ``EnvConf``.
-
-        Returns:
-            A new ``EnvConf`` instance.
-        """
+        """Create an ``EnvConf`` from its dict representation."""
         return cls(**config)
 
 
 @dataclass(frozen=True)
 class EquivalenceConf:
-    """Determines how equivalence between configuration files is determined.
-
-    .. seealso::
-
-       The :class:`~id_translation.toml.meta.ConfigMetadata` class.
-    """
+    """How :class:`~id_translation.toml.meta.ConfigMetadata` equivalence is determined."""
 
     python_version: str = "{v.major}.{v.minor}.{v.micro}"
-    """Used to format the ``'python_version'`` version using ``v=sys.version_info``."""
+    """Format of the ``'python'`` version, with ``v=sys.version_info``."""
     extra_packages: list[str] = field(default_factory=list)
-    """Additional package whose versions are used to determine :class:`~id_translation.toml.meta.ConfigMetadata` equivalence."""
+    """Additional packages whose versions take part in equivalence."""
 
     @classmethod
     def from_dict(cls, config: dict[str, Any]) -> Self:
-        """Construct equivalence configuration object from a dict.
-
-        Args:
-            config: Dict representation of an ``EquivalenceConf``.
-
-        Returns:
-            A new ``EquivalenceConf`` instance.
+        """Create an ``EquivalenceConf`` from its dict representation.
 
         Raises:
             TypeError: If ``extra_packages`` is not a list.
@@ -71,10 +53,10 @@ class EquivalenceConf:
 
 @dataclass(frozen=True)
 class Metaconf:
-    """Python representation of ``metaconf.toml`` file.
+    """Python representation of the ``metaconf.toml`` file.
 
-    The ``metaconf.toml`` file always lives next to the main configuration file. It determines how other configuration
-    files are read and validated.
+    The file lives next to the main configuration file, and determines how other configuration files are
+    read and validated.
 
     .. code-block:: toml
 
@@ -89,14 +71,13 @@ class Metaconf:
 
     The sample above comes from the
     https://github.com/rsundqvist/id-translation-project/tree/master/demo/bci-id-translation demo.
-
     """
 
     env: EnvConf = field(default_factory=EnvConf)
-    """Controls how and if variable substitution (on the form ``${VAR}``) is performed. See :class:`~id_translation.toml.meta.EnvConf`. """
+    """Variable substitution (``${VAR}``) settings; see :class:`~id_translation.toml.meta.EnvConf`."""
 
     equivalence: EquivalenceConf = field(default_factory=EquivalenceConf)
-    """Controls how equivalence checks are performed. See :class:`~id_translation.toml.meta.EquivalenceConf`."""
+    """Equivalence settings; see :class:`~id_translation.toml.meta.EquivalenceConf`."""
 
     def as_dict(self) -> dict[str, Any]:
         """Return a dict representation of `self`."""
@@ -104,13 +85,7 @@ class Metaconf:
 
     @classmethod
     def from_dict(cls, config: dict[str, Any]) -> Self:
-        """Construct meta configuration object from a dict.
-
-        Args:
-            config: Dict representation of a ``Metaconf``.
-
-        Returns:
-            A new ``Metaconf`` instance.
+        """Create a ``Metaconf`` from its dict representation.
 
         Raises:
             TypeError: For unknown top-level keys.
@@ -135,7 +110,7 @@ class Metaconf:
 
     @classmethod
     def from_path_or_default(cls, path: AnyPath) -> Self:
-        """Read TOML configuration or return default configuration.
+        """Read `path`, or return the defaults if it does not exist.
 
         Raises:
             ~id_translation.toml.exceptions.ConfigFileError: If the file is not valid TOML, or has unknown keys or

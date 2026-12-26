@@ -45,10 +45,8 @@ class AbstractFetcherParams(TypedDict, Generic[SourceType, IdType], total=False)
 class AbstractFetcher(Fetcher[SourceType, IdType]):
     """Common base class.
 
-    The ``AbstractFetcher`` implements common utility for use by more specialized fetchers. It provides functions such
-    as :ref:`mapping <placeholder-mapping>` and validation of the relevant
-    :attr:`~id_translation.offline.Format.placeholders`. It also adds extensive logging and scaffolding for the
-    :ref:`caching <caching_example>` API, as well as a handful of other features.
+    Adds :ref:`placeholder mapping <placeholder-mapping>` and validation, logging, and the
+    :ref:`caching <caching_example>` API to specialized fetchers.
 
     Abstract methods:
         * :meth:`~id_translation.fetching.AbstractFetcher._initialize_sources`: Source discovery. The result is kept once
@@ -59,20 +57,16 @@ class AbstractFetcher(Fetcher[SourceType, IdType]):
     All bundled fetchers (except the :class:`~id_translation.fetching.MultiFetcher`) inherit from this class.
 
     Args:
-        mapper: A :class:`~id_translation.mapping.Mapper` instance used to adapt placeholder names in sources to wanted
-            names, i.e. the names of the placeholders that are in the translation
-            :class:`~id_translation.offline.Format` being used. A shallow copy is used.
-        allow_fetch_all: If ``False``, an error will be raised when
-            :meth:`~id_translation.fetching.AbstractFetcher.fetch_all` is called.
-        selective_fetch_all: If ``True``, fetch only from those :attr:`~id_translation.types.HasSources.sources` that
-            contain the required :attr:`~id_translation.types.HasSources.placeholders` (after mapping). May reduce the
-            number of sources retrieved.
+        mapper: A :class:`~id_translation.mapping.Mapper` for matching wanted
+            :attr:`~id_translation.offline.Format.placeholders` to the names in sources. A shallow copy is used.
+        allow_fetch_all: If ``False``, :meth:`~id_translation.fetching.AbstractFetcher.fetch_all` raises.
+        selective_fetch_all: If ``True``, :meth:`~id_translation.fetching.AbstractFetcher.fetch_all` fetches less, e.g.
+            it skips sources that lack a required placeholder after mapping.
         identifiers: A collection of hierarchical identifiers. One ending with ``.toml`` becomes the
             :attr:`~id_translation.fetching.AbstractFetcher.config_file`, which labels this fetcher's log records.
-        optional: If ``True``, this fetcher may be discarded if source/placeholder-enumeration fails in multi-fetcher
-            mode. Optional fetchers should not raise before ``_initialize_sources()`` is called.
-        cache_access: A :class:`~id_translation.fetching.CacheAccess` instance. Defaults to a NOOP-implementation (i.e.
-            always fetch new data).
+        optional: If ``True``, a :class:`~id_translation.fetching.MultiFetcher` may discard this fetcher when source
+            discovery fails. Optional fetchers should not raise before ``_initialize_sources()`` is called.
+        cache_access: A :class:`~id_translation.fetching.CacheAccess` instance. Default is no caching.
 
     See Also:
         See the :ref:`🚀 examples page <orm_example>` for an implementation example.
@@ -199,26 +193,22 @@ class AbstractFetcher(Fetcher[SourceType, IdType]):
     def _initialize_sources(self, task_id: int) -> dict[SourceType, list[str]]:
         """Perform a full (re) discovery of sources and placeholders.
 
-        The actual names used by the underlying system (e.g. a database) should be returned. The required mapping
-        operations are performed automatically when :meth:`~id_translation.fetching.AbstractFetcher.fetch_translations`
-        is invoked. The :meth:`~id_translation.fetching.AbstractFetcher.id_column` method may be used by implementations
-        that must resolve a primary ID column as part of the initialization process.
+        Return the actual names of the underlying system, e.g. a database; the mapping is done when
+        :meth:`~id_translation.fetching.AbstractFetcher.fetch_translations` is invoked. Implementations that must
+        resolve the ID column during discovery may use :meth:`~id_translation.fetching.AbstractFetcher.id_column`; a
+        :class:`~id_translation.fetching.types.FetchInstruction` does not mark which placeholder is the ID column.
 
         .. important::
 
-           Runtime errors should be raised here, **not** in the ``__init__`` method.
-
-        If discovery fails (e.g. because the target database is not accessible), the exception should be raised here.
-        The :class:`~id_translation.fetching.MultiFetcher` will suppress exceptions [#f1]_ raised by
-        :attr:`~id_translation.fetching.AbstractFetcher.optional` children, except configuration errors and broken
-        implementations (a :class:`~id_translation.mapping.exceptions.MappingError`,
-        :class:`~id_translation.fetching.exceptions.DuplicateSourceError` or
-        :class:`~id_translation.fetching.exceptions.ImplementationError`, a source missing a required placeholder, or an
-        override naming a column the source lacks).
+           Runtime errors, such as an unreachable database, should be raised here, **not** in ``__init__``. The
+           :class:`~id_translation.fetching.MultiFetcher` suppresses them (logged at `fetcher_discarded_log_level`) for
+           :attr:`~id_translation.fetching.AbstractFetcher.optional` children, except the configuration errors and
+           broken implementations that
+           :meth:`MultiFetcher.initialize_sources <id_translation.fetching.MultiFetcher.initialize_sources>` lists.
 
         Do not read :attr:`~id_translation.fetching.AbstractFetcher.sources` or
-        :attr:`~id_translation.fetching.AbstractFetcher.placeholders` here; pass explicit `candidates` instead. Doing so
-        raises an :class:`~id_translation.fetching.exceptions.ImplementationError`.
+        :attr:`~id_translation.fetching.AbstractFetcher.placeholders` here, which raises an
+        :class:`~id_translation.fetching.exceptions.ImplementationError`; pass explicit `candidates` instead.
 
         Every returned source must have an ID column, or
         :meth:`~id_translation.fetching.AbstractFetcher.initialize_sources` raises. Leave out sources that should be
@@ -233,16 +223,12 @@ class AbstractFetcher(Fetcher[SourceType, IdType]):
 
         See Also:
             The :envvar:`ID_TRANSLATION_SUPPRESS_OPTIONAL_FETCHER_INIT_ERRORS` variable.
-
-        .. rubric:: Footnotes
-
-        .. [#f1] The log level is configurable using the `fetcher_discarded_log_level` parameter.
         """
 
     @final
     @property
     def selective_fetch_all(self) -> bool:
-        """If set, reduce the amount of data fetched by :meth:`~id_translation.fetching.AbstractFetcher.fetch_all`."""
+        """If ``True``, :meth:`~id_translation.fetching.AbstractFetcher.fetch_all` fetches less; see the class docs."""
         return self._selective_fetch_all
 
     @final
@@ -267,10 +253,7 @@ class AbstractFetcher(Fetcher[SourceType, IdType]):
 
     @property
     def config_file(self) -> str | None:
-        """The name of the TOML file this fetcher was declared in, or ``None`` if it wasn't built from one.
-
-        Derived from :attr:`identifiers`; ``None`` unless one of them ends with ``.toml``.
-        """
+        """The TOML file this fetcher was declared in, i.e. the :attr:`identifiers` entry ending with ``.toml``, or ``None``."""
         for identifier in self._identifiers:
             if identifier.endswith(".toml"):
                 return identifier
@@ -286,19 +269,17 @@ class AbstractFetcher(Fetcher[SourceType, IdType]):
     ) -> dict[str, str | None]:
         """Map `placeholder` names to the actual names seen in `source`.
 
-        This method calls ``Mapper.apply(values=placeholders, candidates=candidates, context=source)`` using the local
-        :attr:`AbstractFetcher.mapper <id_translation.fetching.AbstractFetcher.mapper>` instance.
+        Calls ``Mapper.apply(values=placeholders, candidates=candidates, context=source)`` on
+        :attr:`AbstractFetcher.mapper <id_translation.fetching.AbstractFetcher.mapper>`.
 
         Args:
             source: The source to map placeholders for.
             placeholders: Desired :attr:`~id_translation.offline.Format.placeholders`.
-            candidates: A subset of candidates (placeholder names) in `source` to map with `placeholders`.
+            candidates: Placeholder names in `source` to map to.
             task_id: Used for logging.
 
         Returns:
-            A dict ``{wanted_placeholder_name: actual_placeholder_name_in_source}``, where
-            `actual_placeholder_name_in_source` will be ``None`` if the wanted placeholder could not be mapped to any of
-            the candidates available for the source.
+            A dict ``{wanted: actual}``, with ``None`` for a wanted placeholder that does not map.
 
         Raises:
             ~id_translation.fetching.exceptions.UnknownSourceError: If `source` is not in
@@ -380,11 +361,11 @@ class AbstractFetcher(Fetcher[SourceType, IdType]):
             task_id: Used for logging.
 
         Returns:
-            The name in `candidates` that ``id`` maps to, or ``None`` if it does not map (e.g. `candidates` is empty).
+            The name in `candidates` that ``id`` maps to, or ``None`` if it does not map.
 
         Raises:
-            ~id_translation.fetching.exceptions.UnknownIdPlaceholderError: If ``id`` maps to a name that is not in
-                `candidates`, e.g. because of a bad override.
+            ~id_translation.fetching.exceptions.UnknownIdPlaceholderError: If ``id`` maps to a name outside
+                `candidates`, e.g. by an override.
         """
         candidates = tuple(candidates)
         if not candidates:
@@ -499,14 +480,12 @@ class AbstractFetcher(Fetcher[SourceType, IdType]):
 
     @property
     def logger(self) -> logging.LoggerAdapter[logging.Logger]:
-        """The logger used by this instance.
+        """The ``logging.LoggerAdapter`` used by this instance.
 
-        Every record logged through it carries ``fetcher_class`` and ``fetcher_config_file`` attributes naming this
-        instance. The underlying ``Logger`` is ``id_translation.fetching.<class name>``; configure handlers and levels
-        there, or on ``id_translation.fetching`` for all fetchers.
-
-        Assigning a ``Logger`` wraps it in the same way. An assigned ``LoggerAdapter`` is used as-is, without the
-        attributes.
+        Its records carry ``fetcher_class`` and ``fetcher_config_file`` attributes naming this instance. The underlying
+        ``Logger`` is ``id_translation.fetching.<class name>``; configure handlers and levels there, or on
+        ``id_translation.fetching`` for all fetchers. An assigned ``Logger`` is wrapped the same way; an assigned
+        ``LoggerAdapter`` is used as is, without the attributes.
         """
         return self._logger
 
@@ -748,33 +727,30 @@ class AbstractFetcher(Fetcher[SourceType, IdType]):
     def fetch_translations(self, instr: FetchInstruction[SourceType, IdType]) -> PlaceholderTranslations[SourceType]:
         """Retrieve placeholder translations from the source.
 
-        The :class:`~id_translation.fetching.types.FetchInstruction` will use the names returned by
-        :meth:`~id_translation.fetching.AbstractFetcher._initialize_sources`; the ``AbstractFetcher`` is responsible for
-        mapping in both directions. After :meth:`CacheAccess.load <id_translation.fetching.CacheAccess.load>` returns
-        translations, this method is **not** called; after a :class:`~id_translation.fetching.types.PartialCacheHit`,
-        it is called for the IDs the hit did not cover.
+        The :class:`~id_translation.fetching.types.FetchInstruction` uses the names that
+        :meth:`~id_translation.fetching.AbstractFetcher._initialize_sources` returned; the ``AbstractFetcher`` maps in
+        both directions. Not called when :meth:`CacheAccess.load <id_translation.fetching.CacheAccess.load>` returns
+        translations; after a :class:`~id_translation.fetching.types.PartialCacheHit`, called for
+        the IDs the hit did not cover.
 
         .. note::
 
-           Within one fetch, this method is called once per source, one source at a time. Concurrent translations
-           may call it from several threads at once.
+           Called once per source within one fetch, one source at a time. Concurrent translations may call it from
+           several threads at once.
 
-        If the :attr:`IDs <id_translation.fetching.types.FetchInstruction.ids>` of the instruction are ``None``, the
-        fetcher should retrieve data for as many IDs as possible. Use
-        :attr:`~id_translation.fetching.AbstractFetcher.allow_fetch_all` to disallow.
-
-        Every placeholder in :attr:`~id_translation.fetching.types.FetchInstruction.required` must be present, and the
-        rest of :attr:`~id_translation.fetching.types.FetchInstruction.placeholders` should be. Leave out any IDs that
-        the source does not have.
-
-        Exceptions propagate to the caller.
+        If the :attr:`IDs <id_translation.fetching.types.FetchInstruction.ids>` of the instruction are ``None``,
+        retrieve data for as many IDs as possible (see :attr:`~id_translation.fetching.AbstractFetcher.allow_fetch_all`
+        to disallow); otherwise, they are the IDs to look up in the source's ID column. Every placeholder in
+        :attr:`~id_translation.fetching.types.FetchInstruction.required` must be present, and the rest of
+        :attr:`~id_translation.fetching.types.FetchInstruction.placeholders` should be. Leave out IDs that the source
+        does not have. Exceptions propagate to the caller.
 
         Args:
-            instr: A single :class:`~id_translation.fetching.types.FetchInstruction` instance.
+            instr: A :class:`~id_translation.fetching.types.FetchInstruction`.
 
         Returns:
-            A single :class:`~id_translation.offline.types.PlaceholderTranslations` instance for the source of `instr`.
-            Anything else raises an :class:`~id_translation.fetching.exceptions.ImplementationError`.
+            A :class:`~id_translation.offline.types.PlaceholderTranslations` for the source of `instr`. Anything else
+            raises an :class:`~id_translation.fetching.exceptions.ImplementationError`.
 
         See Also:
             🔑 This is a key event method. See :ref:`key-events` for details.
