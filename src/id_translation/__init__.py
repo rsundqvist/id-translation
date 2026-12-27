@@ -17,9 +17,12 @@ Environment variables
 .. envvar:: ID_TRANSLATION_SKIP_FETCH
 
    When ``true``, an online :meth:`~id_translation.Translator.translate` call still discovers sources and maps names,
-   but skips fetching translations. Every mapped ID uses `default_fmt` and `default_fmt_placeholders`, even if a
-   transformer could translate it. The call emits :class:`~id_translation.exceptions.TranslationDisabledWarning`
-   and skips verification against `max_fails`.
+   but treats mapped IDs as unknown without fetching translations or applying transformers. The call emits
+   :class:`~id_translation.exceptions.TranslationDisabledWarning` and skips verification against `max_fails`.
+
+   IDs are formatted with `default_fmt` and `default_fmt_placeholders`. IO options for unknown IDs still apply.
+   For example, ``pandas`` with ``missing_as_nan=True`` returns missing values and ``polars`` with ``fast=True`` returns
+   empty strings.
 
    Offline translation, ``fetch()``, ``go_offline()`` and ``map()`` are unaffected. :envvar:`ID_TRANSLATION_DISABLED`
    takes precedence.

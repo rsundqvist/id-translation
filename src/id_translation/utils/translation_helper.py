@@ -11,7 +11,7 @@ Compared to :meth:`Translator.translate <id_translation.Translator.translate>`, 
 * When ``copy = False``, output= ``None``.
 
 .. warning:: When ``user_params = False``, IDs are not converted to :py:class:`str`. Type hints may be wrong.
-.. seealso:: The :envvar:`ID_TRANSLATION_DISABLED` environment variable.
+.. seealso:: The :envvar:`ID_TRANSLATION_DISABLED` and :envvar:`ID_TRANSLATION_SKIP_FETCH` environment variables.
 
 .. _translation-helper-examples:
 

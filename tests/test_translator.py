@@ -921,6 +921,18 @@ def test_skip_fetch_uses_defaults(monkeypatch):
     assert translator.translated_names() == {"owner": "people"}
 
 
+def test_skip_fetch_maps_dataframe_columns(monkeypatch, translator):
+    translator = translator.copy(default_fmt="ID {id}")
+    data = pd.DataFrame({"p": [1, 2], "n": [None, None]}, dtype="Int64")
+    monkeypatch.setenv("ID_TRANSLATION_SKIP_FETCH", "true")
+
+    with pytest.warns(TranslationDisabledWarning):
+        actual = translator.translate(data, max_fails=0)
+    assert actual["p"].tolist() == ["ID 1", "ID 2"]
+    assert actual["n"].isna().all()
+    assert translator.translated_names() == {"p": "positive_numbers", "n": "negative_numbers"}
+
+
 def test_skip_fetch_bypasses_transformers_for_one_call(monkeypatch):
     translator = UnitTestTranslator(transformers={"bits": BitmaskTransformer(overrides={1: "one"})})
     monkeypatch.setenv("ID_TRANSLATION_SKIP_FETCH", "true")
