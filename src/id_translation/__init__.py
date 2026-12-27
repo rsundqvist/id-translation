@@ -12,6 +12,18 @@ Environment variables
    * IDs are not converted to :py:class:`str`.
    * With ``copy=True``, the input itself is returned, not a copy.
 
+   To keep returning strings, use :envvar:`ID_TRANSLATION_SKIP_FETCH` instead.
+
+.. envvar:: ID_TRANSLATION_SKIP_FETCH
+
+   When ``true``, an online :meth:`~id_translation.Translator.translate` call still discovers sources and maps names,
+   but skips fetching translations. Every mapped ID uses `default_fmt` and `default_fmt_placeholders`, even if a
+   transformer could translate it. The call emits :class:`~id_translation.exceptions.TranslationDisabledWarning`
+   and skips verification against `max_fails`.
+
+   Offline translation, ``fetch()``, ``go_offline()`` and ``map()`` are unaffected. :envvar:`ID_TRANSLATION_DISABLED`
+   takes precedence.
+
 .. envvar:: ID_TRANSLATION_SUPPRESS_IO_KWARGS_ERRORS
 
    Global switch. Set to ``true`` (not recommended) to ignore bad `io_kwargs` (e.g. an unknown keyword argument for

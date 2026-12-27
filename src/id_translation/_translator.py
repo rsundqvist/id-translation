@@ -84,6 +84,7 @@ FETCHER_COPY_MODE_HELPER: LiteralHelper[FetcherCopyMode] = LiteralHelper(
 
 
 ID_TRANSLATION_DISABLED = "ID_TRANSLATION_DISABLED"
+ID_TRANSLATION_SKIP_FETCH = "ID_TRANSLATION_SKIP_FETCH"
 
 
 if TYPE_CHECKING:
@@ -876,7 +877,7 @@ class Translator(Generic[NameType, SourceType, IdType], HasSources[SourceType]):
         See Also:
             🔑 This is a key event method. See :ref:`key-events` for details.
 
-            The :envvar:`ID_TRANSLATION_DISABLED` variable.
+            The :envvar:`ID_TRANSLATION_DISABLED` and :envvar:`ID_TRANSLATION_SKIP_FETCH` variables.
 
             The first call runs :meth:`~id_translation.Translator.initialize_sources`; see it for what it raises.
         """
@@ -913,9 +914,16 @@ class Translator(Generic[NameType, SourceType, IdType], HasSources[SourceType]):
             # the Python type system.
             return translatable if copy else None
 
-        translation_map = self._get_updated_tmap(task, include_unfetched=True)
-
-        task.verify(translation_map)
+        if self.online and read_bool(ID_TRANSLATION_SKIP_FETCH):
+            message = f"Using default translations because {ID_TRANSLATION_SKIP_FETCH} is set."
+            LOGGER.warning(message)
+            emit_warning(message, category=TranslationDisabledWarning, logged=True)
+            translation_map = self._get_updated_tmap(task, mode="fallback")
+            # Transformers can supply translations even for an empty source.
+            translation_map._set_transformers({})
+        else:
+            translation_map = self._get_updated_tmap(task, mode="translate")
+            task.verify(translation_map)
 
         ans = task.insert(translation_map)
 
@@ -1526,7 +1534,7 @@ class Translator(Generic[NameType, SourceType, IdType], HasSources[SourceType]):
                 task_id=task_id,
             )
 
-            translation_map = self._get_updated_tmap(task, force_fetch=True)
+            translation_map = self._get_updated_tmap(task, mode="fetch")
             task.verify(translation_map)
 
         return translation_map
@@ -1535,19 +1543,18 @@ class Translator(Generic[NameType, SourceType, IdType], HasSources[SourceType]):
         self,
         task: TranslationTask[NameType, SourceType, IdType],
         *,
-        force_fetch: bool = False,
-        include_unfetched: bool = False,
+        mode: Literal["translate", "fetch", "fallback"],
     ) -> TranslationMap[NameType, SourceType, IdType]:
         """Get an updated translation map.
 
-        With `include_unfetched`, a mapped source whose names had no IDs (e.g. an empty or all-null column) is included
-        without translations, so the data is still returned as a translated copy.
+        Unlike an explicit fetch, translation needs a table for every mapped source, even for an empty or
+        all-null column. In fallback mode all tables are empty.
         """
         if not task.name_to_source:
             source_translations = {}  # Nothing to translate.
-        elif force_fetch or self._cached_tmap is None:
-            source_translations = self._execute_fetch(task)
-            if include_unfetched:
+        elif mode == "fetch" or self._cached_tmap is None:
+            source_translations = {} if mode == "fallback" else self._execute_fetch(task)
+            if mode != "fetch":
                 placeholders = tuple(dict.fromkeys((*task.fmt.placeholders, ID)))
                 for source in set(task.name_to_source.values()).difference(source_translations):
                     source_translations[source] = PlaceholderTranslations(source, placeholders, [])

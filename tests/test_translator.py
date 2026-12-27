@@ -902,6 +902,55 @@ def test_id_translation_disabled_honours_warning_flag(monkeypatch):
     assert result.returncode != 0
 
 
+def test_skip_fetch_uses_defaults(monkeypatch):
+    fetcher: MemoryFetcher[str, int] = MemoryFetcher({"people": {"id": [1], "name": ["Ada"]}})
+    monkeypatch.setattr(fetcher, "fetch", crash)
+    monkeypatch.setattr(fetcher, "fetch_all", crash)
+    translator = UnitTestTranslator(
+        fetcher,
+        fmt="{name}",
+        default_fmt="{kind}-{id}",
+        default_fmt_placeholders={"specific": {"people": {"kind": "person"}}},
+    )
+
+    monkeypatch.setenv("ID_TRANSLATION_SKIP_FETCH", "true")
+    data = {"owner": [1, 2], "other": [3]}
+    with pytest.warns(TranslationDisabledWarning, match="ID_TRANSLATION_SKIP_FETCH"):
+        actual = translator.translate(data, names={"owner": "people"}, max_fails=0)
+    assert actual == {"owner": ["person-1", "person-2"], "other": [3]}
+    assert translator.translated_names() == {"owner": "people"}
+
+
+def test_skip_fetch_bypasses_transformers_for_one_call(monkeypatch):
+    translator = UnitTestTranslator(transformers={"bits": BitmaskTransformer(overrides={1: "one"})})
+    monkeypatch.setenv("ID_TRANSLATION_SKIP_FETCH", "true")
+    data = [1]
+    with pytest.warns(TranslationDisabledWarning):
+        assert translator.translate(data, names="bits", copy=False) is None
+    assert data == ["<Failed: id=1>"]
+
+    monkeypatch.setenv("ID_TRANSLATION_SKIP_FETCH", "false")
+    assert translator.translate(1, names="bits") == "one"
+
+
+def test_skip_fetch_only_affects_online_translate(monkeypatch, translator):
+    translator = translator.copy()
+    monkeypatch.setenv("ID_TRANSLATION_SKIP_FETCH", "true")
+    assert translator.map({"p": [1]}) == {"p": "positive_numbers"}
+    assert translator.fetch([1], names="p")["p"][1] == "1:0x1, positive=True"
+    translator.go_offline([1], names="p")
+    assert translator.translate(1, names="p") == "1:0x1, positive=True"
+    with pytest.raises(TooManyFailedTranslationsError):
+        translator.translate(2, names="p", max_fails=0)
+
+
+def test_disabled_takes_precedence_over_skip_fetch(monkeypatch, translator):
+    monkeypatch.setenv("ID_TRANSLATION_SKIP_FETCH", "true")
+    monkeypatch.setenv("ID_TRANSLATION_DISABLED", "true")
+    with pytest.warns(TranslationDisabledWarning, match="ID_TRANSLATION_DISABLED"):
+        assert translator.translate(1, names="p") == 1
+
+
 class TestDictNames:
     translate: Any
 

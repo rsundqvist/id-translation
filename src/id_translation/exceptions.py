@@ -199,7 +199,7 @@ class TranslationAbortedWarning(TranslationWarning):
 
 
 class TranslationDisabledWarning(TranslationWarning):
-    """Translation is globally disabled.
+    """Translation or fetching is disabled.
 
-    Emitted when :envvar:`ID_TRANSLATION_DISABLED` is set.
+    Emitted when :envvar:`ID_TRANSLATION_DISABLED` or :envvar:`ID_TRANSLATION_SKIP_FETCH` takes effect.
     """
