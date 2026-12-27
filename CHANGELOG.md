@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Set `ID_TRANSLATION_SKIP_FETCH=true` to make online `translate()` calls treat mapped IDs as unknown without
+  fetching translations.
+
 ## [1.5.0] - 2026-11-07
 
 ### Added
